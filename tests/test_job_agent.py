@@ -53,6 +53,12 @@ class Pipeline(unittest.TestCase):
         jobs, failed = collect([{"name": n, "source": "s", "slug": n} for n in ["ok", "bad"]], fake)
         self.assertEqual((len(jobs), len(failed)), (1, 1))
 
+    def test_keeps_company_order_when_fetching_in_parallel(self):
+        def fake(source, slug):
+            return [{"title": slug, "locations": ["London"], "url": "https://" + slug}]
+        jobs, _ = collect([{"name": n, "source": "s", "slug": n} for n in "abc"], fake)
+        self.assertEqual([j["company"] for j in jobs], ["a", "b", "c"])
+
     def test_only_unseen_jobs_are_new(self):
         jobs = [{"url": "https://old"}, {"url": "https://new"}]
         mark_new(jobs, {"https://old": "2000-01-01"})

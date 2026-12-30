@@ -36,6 +36,6 @@ npm run dev                   # http://localhost:3000
 ## Limits
 - Only the companies in `companies.json`. Workday is not covered.
 - Title and location rules miss some roles and include some poor fits.
-- The app shows a snapshot; it does not refresh itself.
+- The app updates only when you press **Refresh jobs** (needs `python3` on the machine running it).
 - Searches show the first 100 results.
 - Resume review and the applications screen have not been tested.

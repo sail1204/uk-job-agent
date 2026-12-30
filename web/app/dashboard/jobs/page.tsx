@@ -33,6 +33,28 @@ export default function JobsPage() {
   const [takenAt, setTakenAt] = useState("");
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
 
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshNote, setRefreshNote] = useState("");
+
+  async function refresh() {
+    setRefreshing(true);
+    setRefreshNote("Reading company job feeds. This can take a minute.");
+    try {
+      const res = await fetch("/api/jobs/refresh", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      const failed = data.failedCompanies.length
+        ? ` Could not reach: ${data.failedCompanies.join(", ")}.`
+        : "";
+      setRefreshNote(`${data.added} new, ${data.removed} gone, ${data.total} in total.${failed}`);
+      await search();
+    } catch (error) {
+      setRefreshNote(error instanceof Error ? error.message : "Could not refresh the jobs");
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   async function search(senior = seniorOnly) {
     setLoading(true);
     try {
@@ -90,8 +112,20 @@ export default function JobsPage() {
         <h1 className="text-3xl font-semibold mb-2">Job search</h1>
         <p className="text-muted">
           Jobs in and around London, from company job feeds.
-          {takenAt && ` Snapshot taken ${new Date(takenAt).toLocaleDateString("en-GB", { dateStyle: "long" })}.`}
+          {takenAt && ` Last updated ${new Date(takenAt).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" })}.`}
         </p>
+        <div className="flex flex-wrap items-center gap-3 mt-4">
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={refreshing}
+            className="flex items-center gap-2 border border-border rounded-xl px-4 py-2.5 text-sm hover:bg-surface-2 disabled:opacity-50"
+          >
+            {refreshing && <Loader2 className="w-4 h-4 animate-spin" />}
+            Refresh jobs
+          </button>
+          <span role="status" className="text-sm text-muted">{refreshNote}</span>
+        </div>
       </div>
 
       {/* Search form */}

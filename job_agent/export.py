@@ -24,7 +24,13 @@ def main() -> None:
              "seniorProduct": is_senior_product(j["title"])}
             for j in jobs if j["url"].startswith("https://")]
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps({"takenAt": datetime.now(timezone.utc).isoformat(), "jobs": rows}, indent=1))
+    if not rows:
+        sys.exit("No jobs fetched; keeping the previous snapshot.")
+    snapshot = {"takenAt": datetime.now(timezone.utc).isoformat(),
+                "failedCompanies": [f.split(":", 1)[0] for f in failed], "jobs": rows}
+    partial = target.with_suffix(".tmp")
+    partial.write_text(json.dumps(snapshot, indent=1))
+    partial.replace(target)
     print(f"{len(rows)} jobs written, {sum(r['seniorProduct'] for r in rows)} senior product, {len(failed)} feeds failed")
 
 

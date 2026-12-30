@@ -4,6 +4,7 @@
 """
 import html
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
@@ -14,14 +15,18 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def collect(companies: list[dict], fetcher=fetch) -> tuple[list[dict], list[str]]:
-    jobs, failed = [], []
-    for c in companies:
+    def attempt(c):
         try:
-            found = fetcher(c["source"], c["slug"])
+            return c, fetcher(c["source"], c["slug"]), None
         except Exception as error:  # one broken feed must not stop the run
-            failed.append(f"{c['name']}: {error}")
-            continue
-        jobs += [{**j, "company": c["name"]} for j in found if near_london(j["locations"])]
+            return c, [], error
+
+    jobs, failed = [], []
+    with ThreadPoolExecutor(8) as pool:
+        for c, found, error in pool.map(attempt, companies):
+            if error:
+                failed.append(f"{c['name']}: {error}")
+            jobs += [{**j, "company": c["name"]} for j in found if near_london(j["locations"])]
     return list({j["url"]: j for j in jobs}.values()), failed
 
 
