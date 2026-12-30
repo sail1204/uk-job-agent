@@ -1,0 +1,225 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String?
+  password      String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  
+  preferences   UserPreference?
+  resumes       Resume[]
+  savedJobs     SavedJob[]
+  applications  JobApplication[]
+  searches      JobSearch[]
+}
+
+model UserPreference {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  roleTitle         String?
+  location          String?
+  remotePreference  String?  // remote, hybrid, onsite, any
+  minSalary         Int?
+  maxSalary         Int?
+  currency          String?  @default("USD")
+  experienceLevel   String?  // entry, mid, senior, lead, executive
+  industries        String?  // comma-separated
+  jobTypes          String?  // full-time, part-time, contract, freelance, internship
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Resume {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  fileName      String
+  fileUrl       String
+  parsedText    String?
+  reviewScore   Int?
+  reviewFeedback String?
+  isDefault     Boolean  @default(false)
+  
+  customizations ResumeCustomization[]
+  applications  JobApplication[]
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model JobSearch {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  query         String
+  location      String?
+  sources       String?  // comma-separated job boards
+  totalResults  Int?
+  status        String   @default("pending") // pending, running, completed, failed
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Job {
+  id                String   @id @default(cuid())
+  
+  title             String
+  company           String
+  companyUrl        String?
+  location          String?
+  remoteType        String?  // remote, hybrid, onsite
+  description       String?
+  requirements      String?
+  salaryMin         Int?
+  salaryMax         Int?
+  salaryCurrency    String?
+  jobType           String?  // full-time, part-time, contract, etc.
+  experienceLevel   String?
+  industry          String?
+  
+  source            String   // indeed, linkedin, glassdoor, etc.
+  sourceUrl         String
+  sourceId          String?  // original ID from the source
+  
+  postedAt          DateTime?
+  expiresAt         DateTime?
+  
+  score             Float?   // relevance score 0-100
+  isActive          Boolean  @default(true)
+  
+  savedBy           SavedJob[]
+  applications      JobApplication[]
+  research          CompanyResearch?
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  @@index([source])
+  @@index([company])
+  @@index([isActive])
+}
+
+model SavedJob {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId         String
+  job           Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  
+  status        String   @default("saved") // saved, applied, interviewing, rejected, offer, archived
+  notes         String?
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@unique([userId, jobId])
+}
+
+model JobApplication {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId             String
+  job               Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  
+  resumeId          String?
+  resume            Resume?  @relation(fields: [resumeId], references: [id])
+  
+  coverLetter       String?
+  status            String   @default("draft") // draft, applied, phone-screen, interview, take-home, rejected, offer, hired
+  appliedAt         DateTime?
+  
+  // Interview tracking
+  interviews        Interview[]
+  
+  // Negotiation
+  offerSalary       Int?
+  offerCurrency     String?
+  negotiationNotes  String?
+  
+  // Generated prep materials
+  interviewPrep     String?
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Interview {
+  id                String   @id @default(cuid())
+  applicationId     String
+  application       JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  
+  type              String   // phone, video, onsite, take-home, final
+  round             Int
+  scheduledAt       DateTime?
+  completedAt       DateTime?
+  
+  // Attendees (stored as JSON for flexibility)
+  attendees         String?
+  
+  // Interview content
+  questionsAsked    String?
+  yourAnswers       String?
+  
+  // Learning/feedback
+  whatWentWell      String?
+  whatWentWrong     String?
+  improvements      String?
+  
+  confidenceRating  Int?     // 1-10
+  outcome           String?  // passed, failed, no-response, withdrew
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model CompanyResearch {
+  id            String   @id @default(cuid())
+  jobId         String   @unique
+  job           Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  
+  overview      String?
+  culture       String?
+  funding       String?
+  techStack     String?
+  redFlags      String?
+  greenFlags    String?
+  glassdoor     String?
+  linkedin      String?
+  github        String?
+  crunchbase    String?
+  
+  // Resume customization notes from research
+  customizationNotes String?
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model ResumeCustomization {
+  id            String   @id @default(cuid())
+  resumeId      String
+  resume        Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  jobId         String?
+  
+  customizedText String?
+  fileUrl       String?
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}

@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-light: var(--accent-light);
+  --color-accent-glow: var(--accent-glow);
+  --color-cyan: var(--cyan);
+  --color-cyan-glow: var(--cyan-glow);
+  --color-green: var(--green);
+  --color-yellow: var(--yellow);
+  --color-red: var(--red);
+  --color-muted: var(--muted);
+  --color-muted-2: var(--muted-2);
+  --font-sans: var(--font-jakarta);
+  --font-mono: ui-monospace;
+}
+
+:root {
+  --background: #fdfcf9;
+  --foreground: #141412;
+  --surface: #f5f3ee;
+  --surface-2: #e8e5dc;
+  --border: #e2e2de;
+  --accent: #e8a020;
+  --accent-light: #7a4f10;
+  --accent-glow: #fde9c0;
+  --cyan: #b87214;
+  --cyan-glow: #fde9c0;
+  --green: #3d9e6a;
+  --yellow: #b87214;
+  --red: #c94040;
+  --muted: #4a4842;
+  --muted-2: #8e8e86;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--surface);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-2);
+}
+
+/* Selection */
+::selection {
+  background: var(--accent-glow);
+  color: var(--accent-light);
+}
+
+/* Amber focus ring, from the design guide */
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(232, 160, 32, 0.25);
+}
