@@ -9,16 +9,15 @@ import json
 import os
 import re
 import sqlite3
-import subprocess
 import urllib.request
 import uuid
-import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
 
 from mcp.server.fastmcp import FastMCP
 
+from job_agent.cv import raw_text, redact
 from job_agent.forms import fetch_form, fill_known, greenhouse_ids, missing
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -107,22 +106,7 @@ def get_job(job_id: str) -> dict:
 
 def resume_text(path: Path, name: str, personal: list[str] = ()) -> str:
     """Text of a PDF or .docx résumé, with names, email addresses, phone numbers and links removed."""
-    if not path.exists():
-        return ""
-    if name.lower().endswith(".pdf"):
-        reader = Path(__file__).with_name("pdftext.swift")
-        text = subprocess.run(["swift", str(reader), str(path)], capture_output=True, text=True, timeout=120).stdout
-    elif name.lower().endswith(".docx"):
-        with zipfile.ZipFile(path) as document:
-            xml = document.read("word/document.xml").decode("utf-8", "replace")
-        text = re.sub(r"<[^>]+>", "", re.sub(r"</w:p>", "\n", xml))
-    else:
-        return ""  # old Word files are not read
-    text = re.sub(r"\S+@\S+|https?://\S+|www\.\S+|linkedin\.com\S*|\+?\(?\d[\d ()-]{8,}\d", "[removed]", text)
-    for word in personal:
-        if len(word) > 2:
-            text = re.sub(rf"\b{re.escape(word)}\b", "[name]", text, flags=re.I)
-    return text.strip()[:15000]
+    return redact(raw_text(path, name), personal)
 
 
 @mcp.tool()

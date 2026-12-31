@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { uploadNote } from "@/lib/profile-fields";
 
 // Shows the same résumé as the Profile page, which is the one the Matcher reads.
 export default function ResumePage() {
@@ -20,7 +21,7 @@ export default function ResumePage() {
 
   async function upload(file: File | undefined) {
     if (!file) return;
-    setNote("Uploading");
+    setNote("Uploading and reading your résumé");
     const form = new FormData();
     form.append("file", file);
     const res = await fetch("/api/profile/resume", { method: "POST", body: form });
@@ -29,13 +30,14 @@ export default function ResumePage() {
       setName(data.resumeName);
       setVersion((v) => v + 1);
     }
-    setNote(res.ok ? "Uploaded" : data.error);
+    setNote(res.ok ? uploadNote(data.added, data.readable) : data.error);
   }
 
   return (
     <div className="max-w-4xl">
       <h1 className="text-3xl font-semibold mb-2">Resume</h1>
-      <p className="text-muted mb-6">The Matcher compares jobs with this file.</p>
+      <p className="text-muted mb-6">The Matcher compares jobs with this file, and empty Profile boxes are filled from it. With an OpenAI key
+        set, its text is sent to OpenAI with your name, contact details and links removed.</p>
 
       <section className="bg-surface border border-border rounded-2xl p-5 mb-4">
         {name ? (

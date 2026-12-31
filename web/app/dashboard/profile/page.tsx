@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SECTIONS } from "@/lib/profile-fields";
+import { SECTIONS, uploadNote } from "@/lib/profile-fields";
 
 const input =
   "w-full mt-1 bg-background border border-border rounded-xl px-3 py-2.5 text-sm focus:border-accent";
@@ -35,13 +35,21 @@ export default function ProfilePage() {
 
   async function upload(file: File | undefined) {
     if (!file) return;
-    setResumeNote("Uploading");
+    setResumeNote("Uploading and reading your résumé");
     const form = new FormData();
     form.append("file", file);
     const res = await fetch("/api/profile/resume", { method: "POST", body: form });
     const data = await res.json();
-    if (res.ok) setResumeName(data.resumeName);
-    setResumeNote(res.ok ? "Uploaded" : data.error);
+    if (res.ok) {
+      setResumeName(data.resumeName);
+      // Boxes typed in but not yet saved keep what was typed.
+      setDetails((now) => {
+        const next = { ...now };
+        for (const [key, value] of Object.entries(data.added as Record<string, string>)) next[key] ||= value;
+        return next;
+      });
+    }
+    setResumeNote(res.ok ? uploadNote(data.added, data.readable) : data.error);
   }
 
   if (!details) return <p className="text-muted">{note || "Loading"}</p>;
@@ -68,7 +76,8 @@ export default function ProfilePage() {
           </p>
         )}
         <label className="text-sm text-muted block">
-          PDF or Word, under 5 MB
+          PDF or Word, under 5 MB. Empty boxes are filled from it. With an OpenAI key set, its text is sent to
+          OpenAI with your name, contact details and links removed.
           <input
             type="file"
             accept=".pdf,.doc,.docx"

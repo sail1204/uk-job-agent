@@ -43,3 +43,12 @@ export const SECTIONS: { title: string; fields: Field[] }[] = [
   },
 ];
 
+
+// What to tell the person after a résumé has been read.
+export function uploadNote(added: Record<string, string>, readable: boolean) {
+  if (!readable) return "Uploaded. Its text could not be read, so no details were filled.";
+  const labels = SECTIONS.flatMap((s) => s.fields).filter((f) => added[f.key]).map((f) => f.label);
+  return labels.length
+    ? `Uploaded and saved to your profile: ${labels.join(", ")}. Check they are right.`
+    : "Uploaded. No empty profile boxes could be filled from it.";
+}

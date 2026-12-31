@@ -95,6 +95,7 @@ Job boards are noisy, and many employers only advertise on their own careers sit
 - **Cleans** them: UK only, one copy of each, and the employer's listing wins over a job board's.
 - **Searches** by words and by meaning, and shows the advert sentence closest to your search.
 - **Finds the nearest jobs** when a town has none.
+- **Fills your profile** from an uploaded CV, without replacing anything you typed.
 - **Matches** jobs to a CV: a score out of 100, what fits and what is missing.
 - **Prepares applications** for Greenhouse jobs: fills what is known, lists what you still need to answer, and remembers your answers.
 
@@ -146,6 +147,7 @@ Drafts appear on the **Applications** page, and **Best matches for me** on the j
 
 ## Your data
 - The CV, profile, database and keys stay in folders that git ignores.
+- **Uploading a CV fills empty profile boxes.** Code on your computer reads name, email, phone and links. With an OpenAI key, the CV text, with those removed, is also sent to OpenAI to read employer, job title, city, notice period and salary, and only words found in the CV are kept. Right to work is never guessed.
 - **The agents send your CV to OpenAI**, with names, email addresses, phone numbers and links removed by pattern matching, plus your notice period, salary and right-to-work answers if you filled them in. Work history and employer names are included. Your contact details are filled into drafts by plain code. Check this is acceptable before running it.
 - Place names and postcodes from adverts, and towns you search for, are sent to [postcodes.io](https://postcodes.io).
 - Reed jobs show Reed's icon, loaded from reed.co.uk.
