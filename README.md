@@ -70,6 +70,7 @@ flowchart LR
 | Index | 41,871 vectors for 4,850 jobs (31 December 2026), in one NumPy file. Every vector is compared, so there is no vector database |
 | Updates | A hash of each job's text means only new or changed jobs are embedded again |
 | Scoring | Cosine similarity. A job scores as well as its best piece; anything below 0.25 is dropped |
+| Word ranking | In the web app, jobs with every word in the title or company come first; each group is ordered by BM25 |
 | Hybrid | The word-match and meaning lists are merged by position: each adds 1 / (60 + position) |
 | Explanation | For the top 100 meaning results, the sentence from the best piece closest to your search is shown |
 

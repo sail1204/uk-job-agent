@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { findPlace, miles } from "@/lib/distance";
+import { bm25 } from "@/lib/rank";
 import { titleRank } from "@/lib/title-rank";
 import { z } from "zod";
 import { readFile } from "node:fs/promises";
@@ -54,24 +55,32 @@ export async function POST(request: Request) {
       ...(seniorOnly && { score: { gte: 80 } }),
     });
     const everywhere = matching(["title", "company", "description"]);
-    const orderBy = [{ score: "desc" as const }, { company: "asc" as const }, { title: "asc" as const }];
+    // Senior product roles first, then the newest. This also settles ties between equal BM25 scores.
+    const orderBy = [{ score: "desc" as const }, { postedAt: "desc" as const }, { title: "asc" as const }];
+    const words = query.split(/\s+/).filter(Boolean);
 
-    // Title and company matches come first; description-only matches fill what is left.
-    const headline = await prisma.job.findMany({
-      where: matching(["title", "company"]),
-      orderBy,
-      take: PAGE_SIZE,
-    });
-    const rest =
-      headline.length < PAGE_SIZE
-        ? await prisma.job.findMany({
-            where: { AND: [everywhere, { id: { notIn: headline.map((j) => j.id) } }] },
-            orderBy,
-            take: PAGE_SIZE - headline.length,
-          })
-        : [];
-    let jobs: ((typeof headline)[number] & { miles?: number; matched?: string })[] = [...headline, ...rest];
-    let found = await prisma.job.count({ where: everywhere });
+    let jobs: (Awaited<ReturnType<typeof prisma.job.findMany>>[number] & { miles?: number; matched?: string })[];
+    let found: number;
+    if (words.length) {
+      // Every job with all the words is ranked by BM25, so none is favoured by its employer's name.
+      const [candidates, total, ...containing] = await Promise.all([
+        prisma.job.findMany({ where: everywhere, orderBy }),
+        prisma.job.count({ where: { isActive: true } }),
+        ...words.map((word) =>
+          prisma.job.count({
+            where: {
+              isActive: true,
+              OR: [{ title: { contains: word } }, { company: { contains: word } }, { description: { contains: word } }],
+            },
+          }),
+        ),
+      ]);
+      jobs = bm25(candidates, words, total, containing).slice(0, PAGE_SIZE);
+      found = candidates.length;
+    } else {
+      jobs = await prisma.job.findMany({ where: everywhere, orderBy, take: PAGE_SIZE });
+      found = await prisma.job.count({ where: everywhere });
+    }
 
     // Hybrid search: merge the keyword list and the meaning list by position (reciprocal rank fusion).
     const results = await byMeaning(query);
