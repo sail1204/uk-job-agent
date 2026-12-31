@@ -2,7 +2,65 @@
 
 UK jobs from employer sites and Reed, matched against a CV, with a small web app.
 
-A personal learning project in building agent systems: a plain collector for the parts that follow rules, and AI only where judgement is needed. It never sends an application.
+A **multi-agent system** for a job search: a coordinator directs specialist agents, which reach the data only through an **MCP server**. A plain collector handles the parts that follow rules, AI handles the parts that need judgement, and a person approves and submits every application.
+
+**Built with:** LangChain · LangGraph · Model Context Protocol (MCP) · OpenAI · sentence-transformers · Python · Next.js · TypeScript · Prisma · SQLite
+
+## Agentic architecture
+
+```mermaid
+flowchart TD
+    U([You: ask, review, approve, submit]) <--> C[Coordinator<br/>LangGraph]
+    C --> F[Finder]
+    C --> M[Matcher]
+    C --> A[Applier]
+    C --> K[Checker]
+    F & M & A & K --> S[MCP server]
+    A -- fills --> Br[Browser: application form]
+    K -- reads --> Br
+    S --> D[(Jobs: SQLite)]
+    S --> V[(Vector index)]
+    S --> P[(Profile and CV)]
+    X[Collector] --> D
+    X --> V
+
+    classDef built fill:#FDE9C0,stroke:#B87214,color:#141412
+    classDef planned fill:#FDFCF9,stroke:#8a8a85,stroke-dasharray:5 5,color:#141412
+    class M,S,D,V,P,X built
+    class C,F,A,K,Br planned
+```
+
+**Solid amber is built. Dashed is designed and not built yet.**
+
+| Agent | Role | Status |
+|---|---|---|
+| Coordinator | Plans the work, passes results between agents, handles failures and limits cost | Designed |
+| Finder | Finds jobs for a request | Designed |
+| Matcher | Reads each advert against the CV, scores it and explains why | **Built** |
+| Applier | Fills the form, saving a draft when an answer is missing | Designed |
+| Checker | Compares every answer with the profile before a person sees it | Designed |
+
+**Design choices**
+- **Agents only reach data through MCP tools**, so what each one can do is explicit.
+- **No agent has a submit tool.** Applications move from Draft to Ready to Applied, and only a person makes the last step.
+- **Separate checking.** The agent that fills a form cannot approve its own work.
+- **Rules where rules work.** Collecting, filtering, location, freshness and pay use plain code; the model judges only role fit and CV match.
+- **Adverts are untrusted text**, treated as information and never as instructions.
+
+Full detail, including each agent's tools: [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Technology
+
+| Technology | Used for | Status |
+|---|---|---|
+| Model Context Protocol (MCP) | Server with `search_jobs`, `get_job`, `get_profile`, `save_score` | In use |
+| LangChain | Splitting adverts, embeddings, a custom retriever, connecting the agent to MCP tools, structured model output | In use |
+| OpenAI `gpt-4o-mini` | The Matcher's judgement | In use |
+| LangGraph | The coordinator, with saved state and a pause for approval | Installed, not used yet |
+| sentence-transformers, `all-MiniLM-L6-v2` | Search by meaning, running on the local machine | In use |
+| Hybrid search | Keyword and meaning results merged with reciprocal rank fusion | In use |
+| Python | Collector, agent, MCP server, search service | In use |
+| Next.js, TypeScript, Prisma, SQLite | Web app and database | In use |
 
 ## The problem
 Job boards are noisy, and many employers only advertise on their own careers sites. The aim is a short list of roles that fit, with a reason for each.
@@ -13,28 +71,6 @@ Job boards are noisy, and many employers only advertise on their own careers sit
 - **Searches** by words and by meaning, and shows the advert sentence closest to your search.
 - **Finds the nearest jobs** when a town has none.
 - **Matches** jobs to a CV: a score out of 100, what fits and what is missing.
-
-## How it works
-```mermaid
-flowchart LR
-  A[Employer careers sites<br/>and Reed] --> B[Collector:<br/>plain Python]
-  B --> C[(SQLite)]
-  B --> V[(Vector index)]
-  C --> M[MCP server]
-  M --> E[Matcher agent<br/>OpenAI model]
-  E --> M
-  C --> F[Web app:<br/>Next.js]
-  V --> F
-```
-
-| Part | Built with |
-|---|---|
-| Collector | Python standard library |
-| Search by meaning | LangChain, `all-MiniLM-L6-v2`, running locally |
-| Matcher | LangChain, MCP, `gpt-4o-mini` |
-| Web app | Next.js, Prisma, SQLite |
-
-The Finder, Applier and Checker agents, and a LangGraph coordinator to direct them, are designed but **not built**. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Run it
 Needs Python 3.12 and Node.js. Reading a PDF CV uses macOS; a `.docx` CV works elsewhere.
