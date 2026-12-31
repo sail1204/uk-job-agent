@@ -4,7 +4,7 @@ UK jobs from employer sites and Reed, matched against a CV, with a small web app
 
 A **multi-agent system** for a job search: a coordinator directs specialist agents, which reach the data only through an **MCP server**. A plain collector handles the parts that follow rules, AI handles the parts that need judgement, and a person approves and submits every application.
 
-**Built with:** LangChain · LangGraph · Model Context Protocol (MCP) · OpenAI · sentence-transformers · Python · Next.js · TypeScript · Prisma · SQLite
+**Built with:** LangChain · LangGraph · Model Context Protocol (MCP) · OpenAI · embeddings (sentence-transformers) · hybrid search · Python · Next.js · TypeScript · Prisma · SQLite
 
 ## Agentic architecture
 
@@ -46,6 +46,33 @@ The graph: planning → find → match → apply → check → report. If nothin
 - **Adverts are untrusted text**, treated as information and never as instructions.
 
 Full detail, including each agent's tools: [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Embeddings and search
+
+An embedding turns a piece of text into a list of numbers, placed so that texts with similar meaning sit close together. A search for one wording can then find an advert that uses another.
+
+```mermaid
+flowchart LR
+    A[Job advert] --> C[Chunks] --> E[Embedding model] --> V[(Vector index)]
+    Q[Your search] --> E2[Same model] --> S[Cosine similarity]
+    V --> S --> F[Reciprocal rank fusion]
+    Q --> K[Word matching] --> F
+    F --> R[Ranked jobs]
+```
+
+| Step | How it works here |
+|---|---|
+| Model | `all-MiniLM-L6-v2`, 384 numbers per vector, run on this computer with no API key |
+| Chunking | Adverts are split into pieces of up to 700 characters with 100 overlap, because the model reads only about 256 word pieces at a time. Each piece starts with the job title and company |
+| Index | 41,871 vectors for 4,850 jobs (31 December 2026), in one NumPy file. Every vector is compared, so there is no vector database |
+| Updates | A hash of each job's text means only new or changed jobs are embedded again |
+| Scoring | Cosine similarity. A job scores as well as its best piece; anything below 0.25 is dropped |
+| Hybrid | The word-match and meaning lists are merged by position: each adds 1 / (60 + position) |
+| Explanation | For the top 100 meaning results, the sentence from the best piece closest to your search is shown |
+
+The web app and the MCP `search_jobs` tool both use it, so the Finder agent searches by meaning too. If the search service is not running, both fall back to word matching. The retriever is written as a LangChain retriever. The agents use retrieved jobs to decide and draft; there is no chat that answers from them.
+
+Code: [semantic.py](job_agent/semantic.py).
 
 ## Technology
 
