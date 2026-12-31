@@ -120,5 +120,12 @@
   {"name": "Asana", "source": "greenhouse", "slug": "asana"},
   {"name": "1Password", "source": "ashby", "slug": "1password"},
   {"name": "Roblox", "source": "greenhouse", "slug": "roblox"},
-  {"name": "Hibob", "source": "smartrecruiters", "slug": "hibob"}
+  {"name": "Hibob", "source": "smartrecruiters", "slug": "hibob"},
+  {"name": "Transport for London", "source": "successfactors", "slug": "https://london-gov.jobs2web.com/tfl", "area": "United Kingdom", "place": "London"},
+  {"name": "National Gas", "source": "successfactors", "slug": "https://jobs.nationalgas.com"},
+  {"name": "Bertelsmann", "source": "successfactors", "slug": "https://jobsearch.createyourowncareer.com?locationsearch=United+Kingdom"},
+  {"name": "Reed: product manager", "source": "reed", "slug": "product manager", "area": "United Kingdom"},
+  {"name": "Reed: head of product", "source": "reed", "slug": "head of product", "area": "United Kingdom"},
+  {"name": "Reed: product director", "source": "reed", "slug": "product director", "area": "United Kingdom"},
+  {"name": "Reed: product owner", "source": "reed", "slug": "product owner", "area": "United Kingdom"}
 ]

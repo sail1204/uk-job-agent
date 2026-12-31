@@ -7,7 +7,7 @@ import {
   Search,
   Briefcase,
   FileText,
-  TrendingUp,
+  Sparkles,
   ArrowRight,
   Clock,
 } from "lucide-react";
@@ -17,11 +17,12 @@ export default async function DashboardPage() {
   const user = await getUser();
   if (!user) redirect("/");
 
-  const [savedCount, applicationsCount, resumeCount, recentJobs] =
+  const [savedCount, appliedCount, jobCount, scoredCount, recentJobs] =
     await Promise.all([
       prisma.savedJob.count({ where: { userId: user.id } }),
-      prisma.jobApplication.count({ where: { userId: user.id } }),
-      prisma.resume.count({ where: { userId: user.id } }),
+      prisma.savedJob.count({ where: { userId: user.id, status: "applied" } }),
+      prisma.job.count({ where: { isActive: true } }),
+      prisma.matchScore.count({ where: { userId: user.id } }),
       prisma.savedJob.findMany({
         where: { userId: user.id },
         orderBy: { createdAt: "desc" },
@@ -45,26 +46,26 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
         <StatCard
           icon={<Search className="w-5 h-5 text-accent-light" />}
-          label="Saved Jobs"
-          value={savedCount}
+          label="Current jobs"
+          value={jobCount.toLocaleString("en-GB")}
           href="/dashboard/jobs"
         />
         <StatCard
-          icon={<Briefcase className="w-5 h-5 text-cyan" />}
-          label="Applications"
-          value={applicationsCount}
-          href="/dashboard/applications"
+          icon={<Sparkles className="w-5 h-5 text-yellow" />}
+          label="Scored for you"
+          value={scoredCount}
+          href="/dashboard/jobs"
         />
         <StatCard
           icon={<FileText className="w-5 h-5 text-green" />}
-          label="Resumes"
-          value={resumeCount}
-          href="/dashboard/resume"
+          label="Saved jobs"
+          value={savedCount}
+          href="/dashboard/applications"
         />
         <StatCard
-          icon={<TrendingUp className="w-5 h-5 text-yellow" />}
-          label="Interview Rate"
-          value="0%"
+          icon={<Briefcase className="w-5 h-5 text-cyan" />}
+          label="Applied"
+          value={appliedCount}
           href="/dashboard/applications"
         />
       </div>
@@ -83,7 +84,7 @@ export default async function DashboardPage() {
           </div>
           <h3 className="font-semibold mb-1">Search Jobs</h3>
           <p className="text-sm text-muted">
-            Browse real jobs in and around London.
+            Browse real jobs across the UK.
           </p>
         </Link>
 
@@ -97,9 +98,9 @@ export default async function DashboardPage() {
             </div>
             <ArrowRight className="w-5 h-5 text-muted group-hover:text-cyan transition-colors" />
           </div>
-          <h3 className="font-semibold mb-1">Review Resume</h3>
+          <h3 className="font-semibold mb-1">Your resume</h3>
           <p className="text-sm text-muted">
-            Upload your resume and get AI-powered feedback.
+            The CV that jobs are matched against.
           </p>
         </Link>
       </div>

@@ -2,3 +2,10 @@ output/
 __pycache__/
 .env
 .DS_Store
+.venv/
+models/
+
+# personal documents must never be pushed
+*.pdf
+*.doc
+*.docx

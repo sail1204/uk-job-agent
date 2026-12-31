@@ -54,3 +54,4 @@ data/
 uploads/
 !.env.example
 *.tmp
+*.db.*

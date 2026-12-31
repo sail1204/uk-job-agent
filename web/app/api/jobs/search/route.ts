@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { findPlace, miles } from "@/lib/distance";
+import { titleRank } from "@/lib/title-rank";
 import { z } from "zod";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -9,9 +11,22 @@ const searchSchema = z.object({
   query: z.string().default(""),
   location: z.string().default(""),
   seniorOnly: z.boolean().default(false),
+  matchedOnly: z.boolean().default(false),
 });
 
 const PAGE_SIZE = 100;
+const SEMANTIC = "http://127.0.0.1:3002/search";
+
+// Job ids closest in meaning to the search, best first. Empty if that service is not running.
+async function byMeaning(query: string): Promise<string[]> {
+  if (!query.trim()) return [];
+  try {
+    const res = await fetch(`${SEMANTIC}?q=${encodeURIComponent(query)}`, { cache: "no-store", signal: AbortSignal.timeout(5000) });
+    return res.ok ? ((await res.json()) as { id: string }[]).map((r) => r.id) : [];
+  } catch {
+    return [];
+  }
+}
 
 // Searches the job snapshot loaded by scripts/import-snapshot.mjs.
 export async function POST(request: Request) {
@@ -25,35 +40,117 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid input" }, { status: 400 });
     }
-    const { query, location, seniorOnly } = parsed.data;
+    const { query, location, seniorOnly, matchedOnly } = parsed.data;
 
-    // Every word must appear in the title or the company name.
-    const where = {
+    // Every word must appear somewhere in the fields searched.
+    const matching = (fields: ("title" | "company" | "description")[], place = location.trim()) => ({
       isActive: true,
-      AND: query
+      AND: (fields.length ? query : "")
         .split(/\s+/)
         .filter(Boolean)
-        .map((word) => ({
-          OR: [{ title: { contains: word } }, { company: { contains: word } }],
-        })),
-      ...(location.trim() && { location: { contains: location.trim() } }),
+        .map((word) => ({ OR: fields.map((field) => ({ [field]: { contains: word } })) })),
+      ...(place && { location: { contains: place } }),
       ...(seniorOnly && { score: { gte: 80 } }),
-    };
+    });
+    const everywhere = matching(["title", "company", "description"]);
+    const orderBy = [{ score: "desc" as const }, { company: "asc" as const }, { title: "asc" as const }];
 
-    const [jobs, total, saved, snapshot] = await Promise.all([
-      prisma.job.findMany({
-        where,
-        orderBy: [{ score: "desc" }, { company: "asc" }, { title: "asc" }],
-        take: PAGE_SIZE,
-      }),
-      prisma.job.count({ where }),
+    // Title and company matches come first; description-only matches fill what is left.
+    const headline = await prisma.job.findMany({
+      where: matching(["title", "company"]),
+      orderBy,
+      take: PAGE_SIZE,
+    });
+    const rest =
+      headline.length < PAGE_SIZE
+        ? await prisma.job.findMany({
+            where: { AND: [everywhere, { id: { notIn: headline.map((j) => j.id) } }] },
+            orderBy,
+            take: PAGE_SIZE - headline.length,
+          })
+        : [];
+    let jobs: ((typeof headline)[number] & { miles?: number; matched?: string })[] = [...headline, ...rest];
+    let found = await prisma.job.count({ where: everywhere });
+
+    // Hybrid search: merge the keyword list and the meaning list by position (reciprocal rank fusion).
+    const meant = await byMeaning(query);
+    if (meant.length) {
+      // The same location and seniority filters apply, but the words need not appear.
+      const allowed = await prisma.job.findMany({ where: { AND: [matching([]), { id: { in: meant } }] } });
+      const byId = new Map([...allowed, ...jobs].map((j) => [j.id, j]));
+      const keywordIds = jobs.map((j) => j.id);
+      const meaningIds = meant.filter((id) => byId.has(id));
+      const points = new Map<string, number>();
+      for (const list of [keywordIds, meaningIds])
+        list.forEach((id, i) => points.set(id, (points.get(id) ?? 0) + 1 / (60 + i)));
+      const inKeyword = new Set(keywordIds);
+      const inMeaning = new Set(meaningIds);
+      found += meaningIds.filter((id) => !inKeyword.has(id)).length;
+      jobs = [...points.keys()]
+        .sort((a, b) => points.get(b)! - points.get(a)!)
+        .slice(0, PAGE_SIZE)
+        .map((id) => ({
+          ...byId.get(id)!,
+          matched: inKeyword.has(id) ? (inMeaning.has(id) ? "both" : "keyword") : "meaning",
+        }));
+    }
+
+    // Nothing in the town asked for: show what is closest to it instead.
+    let nearest = false;
+    if (!jobs.length && location.trim()) {
+      const here = await findPlace(location);
+      if (here) {
+        const placed = await prisma.job.findMany({
+          where: {
+            AND: [
+              { OR: [matching(["title", "company", "description"], ""), { AND: [matching([], ""), { id: { in: meant } }] }] },
+              { latitude: { not: null } },
+            ],
+          },
+          select: { id: true, latitude: true, longitude: true },
+        });
+        const closest = new Map(
+          placed
+            .map((j) => [j.id, miles(here, { lat: j.latitude!, lon: j.longitude! })] as const)
+            .sort((a, b) => a[1] - b[1])
+            .slice(0, PAGE_SIZE),
+        );
+        const near = await prisma.job.findMany({ where: { id: { in: [...closest.keys()] } } });
+        jobs = near.map((j) => ({ ...j, miles: closest.get(j.id)! })).sort((a, b) => a.miles - b.miles);
+        nearest = jobs.length > 0;
+      }
+    }
+
+    // Scores written by the Matcher agent. "Best matches" lists only scored jobs, highest first.
+    const scores = new Map(
+      (await prisma.matchScore.findMany({ where: { userId: session.userId } })).map((m) => [
+        m.jobId,
+        { score: m.score, ...(JSON.parse(m.reasons) as { matches?: string; gaps?: string }) },
+      ]),
+    );
+    if (matchedOnly) {
+      const scored = await prisma.job.findMany({
+        where: { AND: [matching(["title", "company", "description"]), { id: { in: [...scores.keys()] } }] },
+      });
+      // Title relevance comes first; the score orders jobs within the same level of title.
+      jobs = scored
+        .sort((a, b) => titleRank(b.title) - titleRank(a.title) || scores.get(b.id)!.score - scores.get(a.id)!.score)
+        .slice(0, PAGE_SIZE);
+      found = scored.length;
+      nearest = false;
+    }
+
+    const [saved, snapshot] = await Promise.all([
       prisma.savedJob.findMany({ where: { userId: session.userId }, select: { jobId: true } }),
-      readFile(path.join(process.cwd(), "data/jobs-snapshot.json"), "utf8"),
+      readFile(path.join(process.cwd(), "data/jobs-snapshot.meta.json"), "utf8"),
     ]);
 
     return NextResponse.json({
-      jobs,
-      total,
+      // The details page reads the description itself.
+      jobs: jobs.map(({ description, ...job }) => ({ ...job, match: scores.get(job.id) })),
+      total: found,
+      semantic: meant.length > 0,
+      nearest,
       savedIds: saved.map((s) => s.jobId),
       takenAt: JSON.parse(snapshot).takenAt,
     });

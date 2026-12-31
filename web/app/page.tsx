@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 
 const STEPS = [
-  ["Collect", "Reads the public job feeds of a chosen list of companies."],
-  ["Narrow", "Keeps roles in or near London and marks senior product ones."],
-  ["Review", "Search the list, open the original advert and save what interests you."],
+  ["Collect", "Reads jobs from employers' careers sites and from Reed."],
+  ["Match", "Scores roles against your CV and says what fits and what is missing."],
+  ["Review", "Search by words or meaning, open the advert and save what interests you."],
 ];
 
 export default function LandingPage() {
@@ -23,11 +23,10 @@ export default function LandingPage() {
       </header>
 
       <h1 className="text-4xl font-semibold leading-tight mb-5">
-        London roles, straight from the companies that posted them
+        UK roles, matched to your CV
       </h1>
       <p className="text-lg text-muted mb-8">
-        A small, personal job finder. It gathers openings from company job feeds so you can
-        look through them in one list.
+        A small, personal job finder. It gathers openings into one list and puts the closest matches first.
       </p>
       <button
         onClick={() => setMode("register")}
@@ -46,8 +45,8 @@ export default function LandingPage() {
       </ol>
 
       <p className="text-sm text-muted mt-10">
-        The list is a snapshot and covers only the companies configured. Ranking by fit and
-        email alerts are not built yet.
+        A personal project. It covers the employers configured and a few Reed searches, and it never
+        sends an application for you.
       </p>
 
       {mode && (

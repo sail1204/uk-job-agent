@@ -9,7 +9,7 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: "Job Agent",
-  description: "London roles gathered from company job feeds.",
+  description: "UK roles gathered from company job feeds.",
 };
 
 export default function RootLayout({

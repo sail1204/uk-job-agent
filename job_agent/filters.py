@@ -1,11 +1,20 @@
-"""Plain rules: is a job near London, and is it a senior product role?"""
+"""Plain rules: is a job in the UK, and is it a senior product role?"""
 import re
 
-NEARBY = ["london", "reading", "slough", "cambridge", "oxford", "guildford", "croydon",
-          "watford", "st albans", "uxbridge", "woking", "maidenhead"]
-UK_REMOTE = re.compile(r"\bremote\b.*\b(uk|united kingdom|england)\b|\b(uk|united kingdom|england)\b.*\bremote\b", re.I)
-# Places that share a name with a town near London.
-ELSEWHERE = re.compile(r"\b(ontario|canada|usa|us|united states|ma|massachusetts|oh|ohio|pa|new zealand)\b", re.I)
+COUNTRY = re.compile(r"\b(uk|gb|united kingdom|great britain|northern ireland|scotland)\b"
+                     r"|(?<!new )\bengland\b|(?<!south )\bwales\b", re.I)
+# Feeds often give only a town.
+TOWNS = re.compile(r"\b(" + "|".join("""
+    aberdeen|basingstoke|bath|belfast|birmingham|bournemouth|bracknell|brighton|bristol|cambridge|cardiff|
+    chelmsford|cheltenham|coventry|crawley|croydon|derby|dundee|edinburgh|exeter|farnborough|glasgow|
+    gloucester|guildford|harlow|ipswich|leeds|leicester|liverpool|london|luton|maidenhead|manchester|
+    middlesbrough|milton keynes|newcastle|northampton|norwich|nottingham|oxford|peterborough|plymouth|
+    poole|portsmouth|preston|reading|salford|sheffield|slough|solihull|southampton|st albans|stevenage|
+    stockport|sunderland|swansea|swindon|uxbridge|warrington|watford|woking|wolverhampton
+""".replace("\n", "").replace("    ", "").split("|")) + r")\b|(?<!new )\byork\b", re.I)
+# Places abroad that share a name with a British town.
+ELSEWHERE = re.compile(r"\b(ontario|canada|australia|nsw|new zealand|usa|us|united states|al|alabama|ct|connecticut|"
+                       r"ma|massachusetts|nh|new hampshire|nj|new jersey|oh|ohio|pa|pennsylvania|va|virginia)\b", re.I)
 
 LEADER = r"(head|director|vp|svp|vice president|chief|lead|principal|group)"
 SENIOR_PRODUCT = re.compile(
@@ -18,14 +27,11 @@ NOT_PRODUCT_MANAGEMENT = re.compile(
     r"security|operations|support specialist|sales|recruit\w*|scientist|research|writer|content)\b", re.I)
 
 
-def near_london(locations: list[str]) -> bool:
-    """True if any one listed location is London, a nearby town, or remote within the UK."""
+def in_uk(locations: list[str]) -> bool:
+    """True if any one listed location is in the UK, including UK remote."""
     for text in locations:
         for place in re.split(r"[;|/]|\bor\b", text or ""):
-            if UK_REMOTE.search(place):
-                return True
-            low = place.lower()
-            if any(re.search(rf"\b{t}\b", low) for t in NEARBY) and not ELSEWHERE.search(place):
+            if COUNTRY.search(place) or (TOWNS.search(place) and not ELSEWHERE.search(place)):
                 return True
     return False
 

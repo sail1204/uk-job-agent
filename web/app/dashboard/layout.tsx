@@ -6,7 +6,7 @@ import {
   Search,
   Briefcase,
   FileText,
-  Settings,
+  User,
   LogOut,
   LayoutDashboard,
   Menu,
@@ -20,7 +20,7 @@ const navItems = [
   { href: "/dashboard/jobs", label: "Job search", icon: Search },
   { href: "/dashboard/applications", label: "Applications", icon: Briefcase },
   { href: "/dashboard/resume", label: "Resume", icon: FileText },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings },
+  { href: "/dashboard/profile", label: "Profile", icon: User },
 ];
 
 export default function DashboardLayout({

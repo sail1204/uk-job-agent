@@ -23,8 +23,16 @@ export async function POST(request: Request) {
   try {
     await run("python3", ["-m", "job_agent.export", path.join(/*turbopackIgnore: true*/ process.cwd(), "data/jobs-snapshot.json")], {
       cwd: path.join(/*turbopackIgnore: true*/ process.cwd(), ".."),
-      timeout: 5 * 60 * 1000,
+      timeout: 10 * 60 * 1000,
     });
+    // Embed new jobs for semantic search, if it is installed. A failure must not lose the refresh.
+    const root = path.join(/*turbopackIgnore: true*/ process.cwd(), "..");
+    // Assembled at run time, so the build does not follow the link inside .venv.
+    const python = [root, ".venv", "bin", "python"].join("/");
+    await run(/*turbopackIgnore: true*/ python, ["-m", "job_agent.semantic", "index"], {
+      cwd: root,
+      timeout: 10 * 60 * 1000,
+    }).catch((error) => console.error("Embedding skipped:", error.message));
     return NextResponse.json(await loadSnapshot(prisma));
   } catch (error) {
     console.error("Refresh error:", error);
