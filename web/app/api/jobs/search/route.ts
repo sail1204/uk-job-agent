@@ -17,12 +17,13 @@ const searchSchema = z.object({
 const PAGE_SIZE = 100;
 const SEMANTIC = "http://127.0.0.1:3002/search";
 
-// Job ids closest in meaning to the search, best first. Empty if that service is not running.
-async function byMeaning(query: string): Promise<string[]> {
+// Jobs closest in meaning to the search, best first, each with the advert sentence that matched.
+// Empty if that service is not running.
+async function byMeaning(query: string): Promise<{ id: string; why: string }[]> {
   if (!query.trim()) return [];
   try {
     const res = await fetch(`${SEMANTIC}?q=${encodeURIComponent(query)}`, { cache: "no-store", signal: AbortSignal.timeout(5000) });
-    return res.ok ? ((await res.json()) as { id: string }[]).map((r) => r.id) : [];
+    return res.ok ? await res.json() : [];
   } catch {
     return [];
   }
@@ -73,7 +74,9 @@ export async function POST(request: Request) {
     let found = await prisma.job.count({ where: everywhere });
 
     // Hybrid search: merge the keyword list and the meaning list by position (reciprocal rank fusion).
-    const meant = await byMeaning(query);
+    const results = await byMeaning(query);
+    const meant = results.map((r) => r.id);
+    const why = new Map(results.map((r) => [r.id, r.why]));
     if (meant.length) {
       // The same location and seniority filters apply, but the words need not appear.
       const allowed = await prisma.job.findMany({ where: { AND: [matching([]), { id: { in: meant } }] } });
@@ -147,7 +150,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       // The details page reads the description itself.
-      jobs: jobs.map(({ description, ...job }) => ({ ...job, match: scores.get(job.id) })),
+      jobs: jobs.map(({ description, ...job }) => ({ ...job, match: scores.get(job.id), why: why.get(job.id) })),
       total: found,
       semantic: meant.length > 0,
       nearest,

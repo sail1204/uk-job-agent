@@ -28,6 +28,7 @@ interface Job {
   postedAt: string | null;
   miles?: number;
   matched?: "keyword" | "meaning" | "both";
+  why?: string;
   match?: { score: number; matches?: string; gaps?: string };
 }
 
@@ -362,6 +363,11 @@ function JobRow({
           {posted && <span className="text-xs text-muted-2">{posted.text}</span>}
         </div>
         {pay && <p className="text-sm font-medium text-foreground mt-2">{pay}</p>}
+        {job.why && (
+          <p className="text-sm mt-2 border-l-2 border-accent pl-3">
+            <span className="font-semibold">Closest to your search:</span> “{job.why}”
+          </p>
+        )}
         {job.match?.matches && (
           <div className="text-sm mt-2 space-y-1">
             <p><span className="text-green font-semibold">Fits:</span> {job.match.matches}</p>

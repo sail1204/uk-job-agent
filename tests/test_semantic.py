@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -38,3 +39,13 @@ class Semantic(unittest.TestCase):
             self.assertEqual(index(changed, Words(), store), 1)
             found = JobRetriever(model=Words(), store=store).invoke("payments")
             self.assertEqual([d.metadata["id"] for d in found], ["a"])
+
+    def test_says_which_sentence_matched(self):
+        job = {"id": "c", "title": "PM", "company": "X",
+               "description": "We are a friendly team with a nice office. You will own the payments roadmap for us."}
+        with tempfile.TemporaryDirectory() as folder:
+            store, snapshot = Path(folder) / "v.npz", Path(folder) / "s.json"
+            index([job], Words(), store)
+            snapshot.write_text(json.dumps({"jobs": [job]}))
+            found = JobRetriever(model=Words(), store=store, snapshot=snapshot).invoke("payments")
+            self.assertEqual(found[0].metadata["why"], "You will own the payments roadmap for us.")

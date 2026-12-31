@@ -8,6 +8,7 @@ Needs the packages in requirements-semantic.txt. No API key.
 import hashlib
 import json
 import os
+import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -86,6 +87,11 @@ def index(jobs: list[dict], model, store: Path = VECTORS) -> int:
     return embedded
 
 
+def sentences(passage: str) -> list[str]:
+    parts = [" ".join(s.split()).strip("•-* ") for s in re.split(r"(?<=[.!?])\s+|\n|•", passage)]
+    return [s for s in parts if len(s) >= 30]
+
+
 class JobRetriever(BaseRetriever):
     """A LangChain retriever over the job vectors, so agents can use it too."""
 
@@ -95,22 +101,57 @@ class JobRetriever(BaseRetriever):
     loaded: float = 0
     ids: Any = None
     vectors: Any = None
+    snapshot: Path = SNAPSHOT
+    jobs: Any = None
+    first: Any = None
+    explain: int = 100  # how many of the best results say why
 
     def _load(self):
         changed = self.store.stat().st_mtime  # picks up a refresh without restarting
         if changed != self.loaded:
             saved = np.load(self.store)
             self.ids, self.vectors, self.loaded = saved["ids"], saved["vectors"], changed
+            self.first = {}
+            for row, job_id in enumerate(self.ids):
+                self.first.setdefault(str(job_id), row)
+            text = json.loads(self.snapshot.read_text())["jobs"] if self.snapshot.exists() else []
+            self.jobs = {j["id"]: j for j in text}
 
     def _get_relevant_documents(self, query: str, *, run_manager=None) -> list[Document]:
         self._load()
-        scores = self.vectors @ np.asarray(self.model.embed_query(query), dtype=np.float32)
+        wanted = np.asarray(self.model.embed_query(query), dtype=np.float32)
+        scores = self.vectors @ wanted
         found = {}
         for row in np.argsort(-scores):  # a job scores as well as its best piece
             if scores[row] < FLOOR or len(found) >= self.k:
                 break
-            found.setdefault(str(self.ids[row]), float(scores[row]))
-        return [Document(page_content="", metadata={"id": i, "score": round(s, 3)}) for i, s in found.items()]
+            found.setdefault(str(self.ids[row]), (float(scores[row]), int(row)))
+        why = self._why(wanted, found)
+        return [Document(page_content="", metadata={"id": i, "score": round(s, 3), "why": why.get(i, "")})
+                for i, (s, _) in found.items()]
+
+    def _why(self, wanted, found: dict) -> dict:
+        """For the best results, the advert sentence closest to the search, from its best piece."""
+        options = {}
+        for job_id, (_, row) in list(found.items())[:self.explain]:
+            job = self.jobs.get(job_id)
+            if not job:
+                continue
+            pieces = chunks(job)
+            position = row - self.first[job_id]
+            if position < len(pieces):
+                heading = f"{job['title']} at {job['company']}."
+                options[job_id] = sentences(pieces[position].removeprefix(heading))
+        flat = [s for group in options.values() for s in group]
+        if not flat:
+            return {}
+        scores = np.asarray(self.model.embed_documents(flat), dtype=np.float32) @ wanted
+        best, at = {}, 0
+        for job_id, group in options.items():
+            if group:
+                best[job_id] = group[int(np.argmax(scores[at:at + len(group)]))][:240]
+            at += len(group)
+        return best
 
 
 def serve(retriever: JobRetriever):
