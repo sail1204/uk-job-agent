@@ -1,6 +1,6 @@
 import unittest
 
-from job_agent.cv import contact_details, parse, redact
+from job_agent.applications.cv import contact_details, parse, redact
 
 CV = """ALEX EXAMPLE | Product Leader
 Leeds | alex@example.com | +44 7700 900123 | linkedin.com/in/alex-example

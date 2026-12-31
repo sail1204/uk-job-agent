@@ -5,7 +5,7 @@ from pathlib import Path
 
 try:
     import numpy as np
-    from job_agent.semantic import JobRetriever, chunks, index
+    from job_agent.search.semantic import JobRetriever, chunks, index
 except ImportError:  # the semantic packages live in .venv
     np = None
 

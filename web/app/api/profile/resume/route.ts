@@ -10,14 +10,14 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-// Asks job_agent/cv.py what the résumé says. A failure must not lose the upload.
+// Asks job_agent/applications/cv.py what the résumé says. A failure must not lose the upload.
 async function readDetails(file: string, name: string, personal: string[]) {
   const root = path.join(/*turbopackIgnore: true*/ process.cwd(), "..");
   // Assembled at run time, so the build does not follow the link inside .venv.
   const venv = [root, ".venv", "bin", "python"].join("/");
   try {
     const { stdout } = await run(/*turbopackIgnore: true*/ existsSync(venv) ? venv : "python3",
-      ["-m", "job_agent.cv", file, name, ...personal], { cwd: root, timeout: 3 * 60 * 1000 });
+      ["-m", "job_agent.applications.cv", file, name, ...personal], { cwd: root, timeout: 3 * 60 * 1000 });
     return JSON.parse(stdout) as { readable: boolean; details: Record<string, string> };
   } catch (error) {
     console.error("Could not read the résumé:", (error as Error).message.split("\n")[0]);

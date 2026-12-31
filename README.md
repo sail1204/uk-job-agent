@@ -75,7 +75,7 @@ flowchart LR
 
 The web app and the MCP `search_jobs` tool both use it, so the Finder agent searches by meaning too. If the search service is not running, both fall back to word matching. The retriever is written as a LangChain retriever. The agents use retrieved jobs to decide and draft; there is no chat that answers from them.
 
-Code: [semantic.py](job_agent/semantic.py).
+Code: [semantic.py](job_agent/search/semantic.py).
 
 ## Technology
 
@@ -104,14 +104,19 @@ Job boards are noisy, and many employers only advertise on their own careers sit
 
 ## Layout
 
-| Folder | What is in it |
-|---|---|
-| `job_agent/collect/` | Reads jobs from employers and Reed, filters and removes duplicates. No AI |
-| `job_agent/agents/` | Coordinator, Finder, Matcher, Applier, Checker |
-| `job_agent/` | MCP server, search by meaning, application forms |
-| `web/` | Next.js app |
-| `tests/` | Python tests |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md) |
+```
+job_agent/
+  collect/        reads jobs from employers and Reed, filters, removes duplicates (no AI)
+  search/         search by meaning
+  agents/         coordinator, Finder, Matcher, Applier, Checker, Reader
+  server/         MCP server: the agents' only way to the data
+  applications/   reads CVs and application forms, fills what is known
+  text.py         shared text clean-up
+config/           companies and searches to collect from
+web/              Next.js app
+tests/            Python tests
+docs/             architecture
+```
 
 ## Run it
 Needs Python 3.12 and Node.js. Reading a PDF CV uses macOS; a `.docx` CV works elsewhere.
@@ -133,10 +138,10 @@ npm run dev                   # http://localhost:3000
 
 **3. Add search by meaning** (optional, no API key, about 1 GB of libraries)
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements-semantic.txt
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -c 'from sentence_transformers import SentenceTransformer as S; S("sentence-transformers/all-MiniLM-L6-v2").save("models/all-MiniLM-L6-v2")'
-.venv/bin/python -m job_agent.semantic index
-.venv/bin/python -m job_agent.semantic serve   # keep running beside the web app
+.venv/bin/python -m job_agent.search.semantic index
+.venv/bin/python -m job_agent.search.semantic serve   # keep running beside the web app
 ```
 Without it the app searches by keywords only.
 
@@ -156,7 +161,7 @@ Drafts appear on the **Applications** page, and **Best matches for me** on the j
 - Reed jobs show Reed's icon, loaded from reed.co.uk.
 
 ## Adding sources
-Add entries to `companies.json`.
+Add entries to `config/companies.json`.
 
 - **SuccessFactors** sites have no usable feed, so pages are read one at a time, following each site's `robots.txt`. Use `"source": "successfactors"` and the careers site address as `slug`. If jobs name buildings instead of towns, add `"area": "United Kingdom"`. For a large international site, add a filter such as `?locationsearch=United+Kingdom`.
 - **Reed** needs your own key from reed.co.uk/developers as `REED_API_KEY` in `web/.env`. Each entry is one keyword search, up to 500 jobs.

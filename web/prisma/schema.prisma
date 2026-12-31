@@ -94,7 +94,7 @@ model ApplicationDraft {
   userId    String
   jobId     String
   status    String @default("draft") // draft, ready, applied
-  fields    String // JSON, see job_agent/forms.py
+  fields    String // JSON, see job_agent/applications/forms.py
   notes     String @default("")
   updatedAt String // ISO 8601
 

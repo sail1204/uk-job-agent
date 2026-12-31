@@ -13,7 +13,7 @@ import sys
 
 from pydantic import BaseModel, Field
 
-from job_agent.forms import kind
+from job_agent.applications.forms import kind
 
 MAX_CLICKS = 3
 NEVER_CLICK = re.compile(r"submit|send|finish|complete|confirm|sign.?in|log.?in|register|create account|"

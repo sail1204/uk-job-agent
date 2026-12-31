@@ -1,9 +1,9 @@
 """Search job adverts by meaning, with a small model that runs on this computer.
 
-    .venv/bin/python -m job_agent.semantic index   # embed new and changed jobs
-    .venv/bin/python -m job_agent.semantic serve   # answer searches on 127.0.0.1:3002
+    .venv/bin/python -m job_agent.search.semantic index   # embed new and changed jobs
+    .venv/bin/python -m job_agent.search.semantic serve   # answer searches on 127.0.0.1:3002
 
-Needs the packages in requirements-semantic.txt. No API key.
+Needs the packages in requirements.txt. No API key.
 """
 import hashlib
 import json
@@ -20,7 +20,7 @@ from langchain_core.documents import Document
 from langchain_core.retrievers import BaseRetriever
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 MODEL = ROOT / "models" / "all-MiniLM-L6-v2"
 SNAPSHOT = ROOT / "web" / "data" / "jobs-snapshot.json"
 VECTORS = ROOT / "output" / "vectors.npz"

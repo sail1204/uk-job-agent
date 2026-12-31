@@ -1,6 +1,6 @@
 """The only way agents read or change job data: an MCP server over the app's database.
 
-    .venv/bin/python -m job_agent.mcp_server     # speaks MCP over stdin and stdout
+    .venv/bin/python -m job_agent.server.mcp_server     # speaks MCP over stdin and stdout
 
 It offers no tool that submits or marks an application as sent. Profile answers
 leave out name, email, phone and links, which matching does not need.
@@ -17,10 +17,10 @@ from urllib.parse import quote
 
 from mcp.server.fastmcp import FastMCP
 
-from job_agent.cv import raw_text, redact
-from job_agent.forms import fetch_form, fill_known, greenhouse_ids, missing
+from job_agent.applications.cv import raw_text, redact
+from job_agent.applications.forms import fetch_form, fill_known, greenhouse_ids, missing
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 DATABASE = Path(os.environ.get("JOB_AGENT_DB") or ROOT / "web" / "prisma" / "dev.db")
 RESUMES = ROOT / "web" / "data" / "resumes"
 SEMANTIC = "http://127.0.0.1:3002/search?q="

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def load_companies() -> list[dict]:
-    companies = json.loads((ROOT / "companies.json").read_text())
+    companies = json.loads((ROOT / "config" / "companies.json").read_text())
     # Without a key, Reed searches are left out rather than reported as broken.
     return [c for c in companies if c["source"] != "reed" or reed.key()]
 

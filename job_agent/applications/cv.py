@@ -1,6 +1,6 @@
 """Read a CV: its text, a redacted copy for models, and the profile details in it.
 
-    .venv/bin/python -m job_agent.cv path/to/cv name-of-file.pdf
+    .venv/bin/python -m job_agent.applications.cv path/to/cv name-of-file.pdf
 
 Prints the details found as JSON. Contact details and links are read by code. With an
 OpenAI key, a model also reads employer, job title, city, notice period and salary from

@@ -1,4 +1,4 @@
-// Matches job_agent/forms.py, which creates these fields.
+// Matches job_agent/applications/forms.py, which creates these fields.
 export type DraftField = {
   key: string;
   label: string;

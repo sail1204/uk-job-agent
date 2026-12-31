@@ -2,7 +2,7 @@ import asyncio
 import json
 import unittest
 
-from job_agent import forms
+from job_agent.applications import forms
 from job_agent.agents.titles import title_rank
 
 try:

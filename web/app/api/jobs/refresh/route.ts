@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const root = path.join(/*turbopackIgnore: true*/ process.cwd(), "..");
     // Assembled at run time, so the build does not follow the link inside .venv.
     const python = [root, ".venv", "bin", "python"].join("/");
-    await run(/*turbopackIgnore: true*/ python, ["-m", "job_agent.semantic", "index"], {
+    await run(/*turbopackIgnore: true*/ python, ["-m", "job_agent.search.semantic", "index"], {
       cwd: root,
       timeout: 10 * 60 * 1000,
     }).catch((error) => console.error("Embedding skipped:", error.message));

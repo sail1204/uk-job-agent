@@ -7,7 +7,7 @@ import re
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 # Questions the person must answer on the form themselves. No agent fills these.
 YOURS_ONLY = re.compile(r"consent|privacy|agree|acknowledg|gdpr|confirm (that )?you|terms|declar|certif|signature|"
                         r"gender|ethnic|race\b|racial|disab|veteran|sexual|orientation|religio|pronoun|age range|"
@@ -25,7 +25,7 @@ BY_LABEL = [(r"linkedin", "linkedin"), (r"github", "github"), (r"website|portfol
 
 def greenhouse_ids(job_url: str, company: str) -> tuple[str, str] | None:
     """(board, job number) for a Greenhouse job, whichever site hosts its advert."""
-    companies = json.loads((ROOT / "companies.json").read_text())
+    companies = json.loads((ROOT / "config" / "companies.json").read_text())
     slug = next((c["slug"] for c in companies if c["name"] == company and c["source"] == "greenhouse"), None)
     number = re.search(r"(?:gh_jid=|/jobs/)(\d+)", job_url)
     return (slug, number.group(1)) if slug and number else None

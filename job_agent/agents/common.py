@@ -50,7 +50,7 @@ def chat(model_name: str = MODEL) -> ChatOpenAI:
 async def mcp_tools():
     """Start the MCP server and yield its tools by name."""
     server = {"transport": "stdio", "command": str(ROOT / ".venv" / "bin" / "python"),
-              "args": ["-m", "job_agent.mcp_server"], "cwd": str(ROOT),
+              "args": ["-m", "job_agent.server.mcp_server"], "cwd": str(ROOT),
               # The server is given the database to use, and no model key.
               "env": {k: v for k, v in os.environ.items() if k != "OPENAI_API_KEY"}}
     async with MultiServerMCPClient({"jobs": server}).session("jobs") as session:
