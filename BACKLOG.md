@@ -7,6 +7,8 @@
 - [ ] Run 10 searches, keyword and meaning results side by side, each marked relevant or not.
 - [x] LangGraph coordinator and Finder.
 - [x] Applier and Checker for Greenhouse forms. Submitting stays manual.
+- [x] Reader agent: read the questions on non-Greenhouse application pages.
+- [ ] Reader: yes/no buttons, custom dropdown choices, and a count of questions missed on five Ashby and Lever jobs.
 - [ ] Fill the Greenhouse form in a browser, stopping before Submit.
 - [ ] Test the Checker on more forms: it passed one invented story before it was tightened.
 - [ ] Daily email of new matches.

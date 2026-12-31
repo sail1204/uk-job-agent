@@ -58,11 +58,19 @@ def evidence_base(profile: dict) -> str:
     return profile["resume"] + "\n" + "\n".join(f"{k}: {v}" for k, v in profile["details"].items())
 
 
-async def prepare(tools: dict, model, profile: dict, job: dict) -> dict | None:
+async def prepare(tools: dict, model, profile: dict, job: dict, read_form=None) -> dict | None:
     """Start a draft for one job and fill what can be supported. None if its form cannot be read."""
     started = (await call(tools, "start_draft", job_id=job["id"]))[0]
     if not started["supported"]:
-        return None
+        if not read_form:
+            return None
+        # No published questions: the Reader agent looks at the application page itself.
+        url = (await call(tools, "get_job", job_id=job["id"]))[0]["url"]
+        found = await read_form(url)
+        if found["status"] != "read":
+            job["form"] = found["status"]
+            return None
+        await call(tools, "save_form", job_id=job["id"], questions=found["fields"])
     draft = (await call(tools, "get_draft", job_id=job["id"]))[0]
     if draft["status"] == "applied":
         return {**job, "status": "applied", "drafted": {}, "questions": []}

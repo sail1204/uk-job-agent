@@ -96,15 +96,16 @@ export default function ProfilePage() {
               {section.fields.map((f) => (
                 <label key={f.key} className="text-sm">
                   {f.label}
-                  {f.type === "yesno" ? (
+                  {f.type === "yesno" || f.options ? (
                     <select
                       value={details[f.key] ?? ""}
                       onChange={(e) => setDetails({ ...details, [f.key]: e.target.value })}
                       className={input}
                     >
                       <option value="">Not answered</option>
-                      <option value="Yes">Yes</option>
-                      <option value="No">No</option>
+                      {(f.options ?? ["Yes", "No"]).map((o) => (
+                        <option key={o} value={o}>{o}</option>
+                      ))}
                     </select>
                   ) : (
                     <input

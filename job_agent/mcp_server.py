@@ -178,14 +178,33 @@ def start_draft(job_id: str) -> dict:
     ids = greenhouse_ids(found[0]["sourceUrl"], found[0]["company"])
     if not ids:
         return {"supported": False, "reason": "only Greenhouse publishes its application questions"}
+    return {"supported": True, **new_draft(job_id, fetch_form(*ids))}
+
+
+@mcp.tool()
+def save_form(job_id: str, questions: list[dict]) -> dict:
+    """Start a draft from questions the Reader found on a job's own application page."""
+    if not rows("select 1 from Job where id = ?", (job_id,)):
+        raise ValueError(f"no job with id {job_id}")
+    kinds = ("contact", "resume", "profile", "yours", "question")
+    # Only the shape of the form is taken from the agent: it cannot put answers in.
+    fields = [{"key": str(q["key"])[:200], "label": str(q["label"])[:300], "required": bool(q.get("required")),
+               "type": q["type"] if q.get("type") in kinds else "question", "profile": str(q.get("profile", "")),
+               "options": [str(o)[:200] for o in q.get("options") or []][:60], "value": "", "source": ""}
+              for q in questions[:80]]
+    return {"supported": True, **new_draft(job_id, fields)}
+
+
+def new_draft(job_id: str, form: list[dict]) -> dict:
+    """Fill what is already known and save the form as a draft."""
     user, details, resume = applicant()
     saved = {r["question"]: r["answer"] for r in rows("select question, answer from SavedAnswer where userId = ?", (user,))}
-    fields = fill_known(fetch_form(*ids), details, saved, resume)
+    fields = fill_known(form, details, saved, resume)
     write("insert into ApplicationDraft (id, userId, jobId, status, fields, notes, updatedAt) values (?,?,?,'draft',?,'',?) "
           "on conflict (userId, jobId) do update set status = 'draft', fields = excluded.fields, notes = '', "
           "updatedAt = excluded.updatedAt where ApplicationDraft.status != 'applied'",
           (uuid.uuid4().hex, user, job_id, json.dumps(fields), datetime.now(timezone.utc).isoformat()))
-    return {"supported": True, "fields": without_contact(fields), "missing": missing(fields)}
+    return {"fields": without_contact(fields), "missing": missing(fields)}
 
 
 @mcp.tool()

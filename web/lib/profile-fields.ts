@@ -3,6 +3,7 @@ export type Field = {
   label: string;
   type?: "text" | "email" | "tel" | "url" | "yesno";
   hint?: string;
+  options?: string[];
 };
 
 export const SECTIONS: { title: string; fields: Field[] }[] = [
@@ -37,6 +38,11 @@ export const SECTIONS: { title: string; fields: Field[] }[] = [
   {
     title: "Right to work in the UK",
     fields: [
+      {
+        key: "workStatus",
+        label: "Your status in the UK",
+        options: ["Citizen", "Permanent Resident", "Visa Holder", "Require Sponsorship"],
+      },
       { key: "rightToWorkUk", label: "Are you allowed to work in the UK?", type: "yesno" },
       { key: "needsSponsorship", label: "Will you need visa sponsorship, now or later?", type: "yesno" },
     ],

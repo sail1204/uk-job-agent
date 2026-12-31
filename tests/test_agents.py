@@ -16,6 +16,18 @@ def field(key, label, **extra):
             "value": "", "source": "", **extra}
 
 
+class StatusQuestion(unittest.TestCase):
+    OPTIONS = ["Citizen", "Permanent Resident", "Visa Holder", "Require Sponsorship"]
+
+    def test_a_list_of_statuses_is_answered_from_the_profile(self):
+        label = "Will you require sponsorship for employment visa status?"
+        self.assertEqual(forms.kind("q1", label, "", self.OPTIONS), ("profile", "workStatus"))
+
+    def test_a_uk_status_is_not_used_for_another_country(self):
+        label = "Do you require visa sponsorship to work in the US?"
+        self.assertEqual(forms.kind("q1", label, "", self.OPTIONS), ("question", ""))
+
+
 class FormTests(unittest.TestCase):
     def test_consent_and_diversity_are_never_filled(self):
         for label in ("I consent to the privacy notice", "What is your gender?", "Do you have a criminal record?"):
@@ -59,6 +71,32 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(checker.rejected(verdicts, {"a": "1", "b": "2"}), ["b"])
         contradicting = [checker.Verdict(key="a", supported=True, unsupported_claims=["made up"])]
         self.assertEqual(checker.rejected(contradicting, {"a": "1"}), ["a"])
+
+    def test_the_applier_reads_the_page_when_there_are_no_published_questions(self):
+        saved = {}
+
+        class Tool:
+            def __init__(self, name, reply):
+                self.name, self.reply = name, reply
+
+            async def ainvoke(self, arguments):
+                saved[self.name] = arguments
+                return [{"text": json.dumps(self.reply)}]
+
+        tools = {n: Tool(n, r) for n, r in {"start_draft": {"supported": False}, "get_job": {"url": "https://x"},
+                                            "save_form": {}, "get_draft": {"status": "draft", "fields": []}}.items()}
+
+        async def read_form(url):
+            return {"status": "read", "fields": [{"key": "q"}]}
+
+        async def blocked(url):
+            return {"status": "bot check", "fields": []}
+
+        job = {"id": "j"}
+        self.assertEqual(asyncio.run(applier.prepare(tools, None, {}, job, read_form))["status"], "draft")
+        self.assertEqual(saved["save_form"]["questions"], [{"key": "q"}])
+        self.assertIsNone(asyncio.run(applier.prepare(tools, None, {}, job, blocked)))
+        self.assertEqual(job["form"], "bot check")
 
     def run_graph(self, prepare, found):
         calls = []

@@ -12,13 +12,13 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from job_agent.agents import applier, checker, finder, matcher
+from job_agent.agents import applier, checker, finder, matcher, reader
 from job_agent.agents.common import MODEL, call, chat, mcp_tools, only
 
 TOOLS = {
     "finder": ("search_jobs",),
     "matcher": ("get_job", "save_score"),
-    "applier": ("start_draft", "get_draft", "save_draft"),
+    "applier": ("start_draft", "get_job", "save_form", "get_draft", "save_draft"),
     "checker": ("get_draft", "save_draft", "mark_ready"),
 }
 GOOD_ENOUGH = 55  # no application is prepared for a job scoring less
@@ -38,7 +38,7 @@ class State(TypedDict, total=False):
     report: str
 
 
-def build(tools: dict, model, say=print):
+def build(tools: dict, model, say=print, read_form=None):
     """The graph. Tools and model are passed in, so tests can use stand-ins."""
     mine = {agent: only(tools, *names) for agent, names in TOOLS.items()}
 
@@ -76,7 +76,7 @@ def build(tools: dict, model, say=print):
             if len(drafts) == wanted:
                 break
             try:
-                draft = await applier.prepare(mine["applier"], model, state["profile"], job)
+                draft = await applier.prepare(mine["applier"], model, state["profile"], job, read_form)
             except Exception as error:  # one advert that has closed must not end the run
                 say(f"Applier: could not prepare {job['title']} at {job['company']} ({type(error).__name__})")
                 continue
@@ -124,7 +124,8 @@ def summary(state: State) -> str:
             lines += [f"      you need to answer: {label}" for label in d["missing"]]
     if state.get("by_hand"):
         lines += ["", "Good matches whose forms cannot be read, so apply on the site:"]
-        lines += [f"  {j['score']:>3}  {j['title']} | {j['company']}" for j in state["by_hand"][:5]]
+        lines += [f"  {j['score']:>3}  {j['title']} | {j['company']}" + (f" ({j['form']})" if j.get("form") else "")
+                  for j in state["by_hand"][:5]]
     if state["plan"].prepare and not state.get("drafts"):
         lines += ["", f"No application was prepared: no readable form among matches scoring {GOOD_ENOUGH} or more."]
     return "\n".join(lines)
@@ -136,7 +137,10 @@ async def run(request: str, jobs_limit: int, model_name: str) -> str:
         profile = (await call(tools, "get_profile"))[0]
         if not profile["resume"]:
             raise SystemExit("No résumé to match against. Upload one on the Profile page.")
-        graph = build(tools, model, say=lambda line: print(line, flush=True))
+        async def read_form(url: str) -> dict:  # the browser library cannot run inside the event loop
+            return await asyncio.to_thread(reader.read, url, model)
+
+        graph = build(tools, model, say=lambda line: print(line, flush=True), read_form=read_form)
         final = await graph.ainvoke({"request": request, "jobs_limit": jobs_limit, "profile": profile})
     return final["report"]
 

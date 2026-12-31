@@ -20,6 +20,8 @@ flowchart TD
     S --> V[(Vector index)]
     S --> P[(Profile and CV)]
     S -- reads questions --> G[Greenhouse form]
+    A -- other sites --> R2[Reader agent<br/>Playwright + model]
+    R2 -- looks and clicks only --> E[Employer application page]
     X[Collector] --> D
     X --> V
     D --> W[Web app]
@@ -33,7 +35,8 @@ The graph: planning → find → match → apply → check → report. If nothin
 | Coordinator | Decides which agent works next, passes results on, skips failures and limits how many jobs are processed | **Built** |
 | Finder | Turns a request in plain words into searches and job titles | **Built** |
 | Matcher | Reads each advert against the CV, scores it and explains why | **Built** |
-| Applier | Prepares a draft from your profile and CV, leaving open what only you can answer | **Built** (Greenhouse forms) |
+| Applier | Prepares a draft from your profile and CV, leaving open what only you can answer | **Built** |
+| Reader | For jobs outside Greenhouse, opens the application page, finds the form and reads its questions | **Built**, early |
 | Checker | Rejects drafted answers the CV does not support, and marks complete drafts Ready | **Built** |
 
 **Design choices**
@@ -97,7 +100,7 @@ Job boards are noisy, and many employers only advertise on their own careers sit
 - **Finds the nearest jobs** when a town has none.
 - **Fills your profile** from an uploaded CV, without replacing anything you typed.
 - **Matches** jobs to a CV: a score out of 100, what fits and what is missing.
-- **Prepares applications** for Greenhouse jobs: fills what is known, lists what you still need to answer, and remembers your answers.
+- **Prepares applications:** Greenhouse publishes its questions; for other sites the Reader agent reads them from the page. It fills what is known, lists what you still need to answer, and remembers your answers.
 
 ## Layout
 
@@ -165,7 +168,8 @@ Check a site's terms before collecting from it. This is meant for one person's j
 - Location and title rules miss some roles and include some poor fits.
 - Meaning search can confuse related words: "customer payments" also finds supplier payment roles. Its cut-off for relevance is too generous.
 - Match scores have **not been tested** against human judgement, and only a batch of jobs is scored at a time.
-- Drafts work only for Greenhouse forms. Nothing opens or fills a form in a browser: you copy the answers across.
+- The Reader needs Google Chrome. It cannot type, upload or submit. It stops at sign-ins and bot checks. On one job from each of five sites it read Ashby, Lever and Workable forms; Reed wanted a sign-in and SmartRecruiters showed a bot check. It misses yes/no buttons and the choices in custom dropdowns.
+- Nothing fills in a form in a browser: you copy the answers across.
 - A draft becomes Ready only when every required answer is there, so most start as Draft.
 - Jobs update when you press **Refresh jobs**. Searches show the first 100 results.
 

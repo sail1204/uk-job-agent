@@ -1,10 +1,10 @@
 # Architecture
 
-**Status:** built: collector, web app, semantic search, MCP server, coordinator and the four agents. Not built: filling a form in a browser.
+**Status:** built: collector, web app, semantic search, MCP server, coordinator, four agents and the Reader. Not built: filling a form in a browser.
 
 ## Overview
 
-One coordinator directs four agents. They reach the data through an MCP server. The coordinator is a LangGraph graph (planning → find → match → apply → check → report), the agents use an OpenAI model, and search uses LangChain.
+One coordinator directs four agents, and the Applier calls a fifth, the Reader, for application pages outside Greenhouse. They reach the data through an MCP server. The coordinator is a LangGraph graph (planning → find → match → apply → check → report), the agents use an OpenAI model, and search uses LangChain.
 
 ```mermaid
 flowchart TD
@@ -15,6 +15,8 @@ flowchart TD
     C --> K[Checker]
     F & M & A & K --> S[MCP server]
     S -- reads questions --> G[Greenhouse form]
+    A -- other sites --> R2[Reader agent<br/>Playwright + model]
+    R2 -- looks and clicks only --> E[Employer application page]
     S --> D[(Job database, SQLite)]
     S --> V[(Vector index)]
     S --> P[(Profile, résumé, saved answers)]
@@ -29,11 +31,11 @@ flowchart TD
 | Collector | Reads employer sites and Reed, filters to the UK, removes duplicates, adds map coordinates. Plain code, no AI | Built |
 | Web app | Job search, job details, profile, drafts to finish | Built |
 | Vector index | Embeddings of job descriptions, served on `127.0.0.1:3002`, merged with keyword results | Built |
-| MCP server | The only way agents read or change data. Eight tools, listed below | Built |
+| MCP server | The only way agents read or change data. Nine tools, listed below | Built |
 | Coordinator | Plans the work, passes results between agents, handles failures, limits how many jobs are processed. A LangGraph graph | Built |
 | Finder | A model turns the request into searches and titles; code runs them | Built |
 | Matcher | Scores jobs against your résumé and preferences, with reasons. The model (`gpt-4o-mini`) judges role fit and résumé match; location, freshness, pay and direct-from-employer are rules. Role fit is 45 points, résumé match 20, location 20, freshness 5, pay 5, direct 5. Results are ordered by title level first, then score | Built |
-| Applier | Code fills known fields; a model drafts other questions and must quote the CV line that supports each | Built, Greenhouse only |
+| Applier | Code fills known fields; a model drafts other questions and must quote the CV line that supports each | Built. Uses the Reader for sites other than Greenhouse |
 | Checker | A second model call rejects unsupported drafts, then marks complete drafts Ready | Built |
 
 ## Tools
@@ -42,7 +44,8 @@ flowchart TD
 |---|---|
 | Finder | `search_jobs` |
 | Matcher | `get_job`, `save_score` |
-| Applier | `start_draft`, `get_draft`, `save_draft` |
+| Applier | `start_draft`, `get_job`, `save_form`, `get_draft`, `save_draft` |
+| Reader | No MCP tools. Reads a page in a fresh browser; its only actions are clicks towards the form and declining cookies |
 | Checker | `get_draft`, `save_draft`, `mark_ready` |
 
 The coordinator reads `get_profile` once and hands the CV text to the agents. Code, not the model, decides which tool is called and when.

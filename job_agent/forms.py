@@ -31,7 +31,12 @@ def greenhouse_ids(job_url: str, company: str) -> tuple[str, str] | None:
     return (slug, number.group(1)) if slug and number else None
 
 
-def kind(name: str, label: str, field_type: str) -> tuple[str, str]:
+# A UK status says nothing about these places.
+ELSEWHERE = re.compile(r"\b(US|USA|EU)\b|(?i:united states|europe|ireland|spain|estonia|germany|france|netherlands|"
+                       r"poland|portugal|india|canada|australia|singapore)")
+
+
+def kind(name: str, label: str, field_type: str, options: list[str] = ()) -> tuple[str, str]:
     """("contact" | "resume" | "profile" | "yours" | "question", profile field)."""
     if name in CONTACT:
         return "contact", CONTACT[name]
@@ -39,6 +44,10 @@ def kind(name: str, label: str, field_type: str) -> tuple[str, str]:
         return "resume", ""
     if YOURS_ONLY.search(label):
         return "yours", ""
+    # "Do you require sponsorship?" answered with a list of statuses rather than yes or no.
+    if re.search(r"sponsor|right to work|visa|immigration", label, re.I) and not ELSEWHERE.search(label) \
+            and any(o.strip().lower() == "citizen" for o in options):
+        return "profile", "workStatus"
     for pattern, field in BY_LABEL:
         if re.search(pattern, label, re.I):
             # A UK answer says nothing about the right to work elsewhere.
@@ -57,9 +66,10 @@ def parse_form(data: dict) -> list[dict]:
         # A résumé or cover letter is offered as a file or as pasted text: one field is enough.
         part = parts[0]
         label = " ".join(re.sub(r"<[^>]+>", " ", q.get("label") or "").split())
-        sort, profile_field = kind(part["name"], label, part.get("type", ""))
+        options = [v["label"] for v in part.get("values") or []][:60]
+        sort, profile_field = kind(part["name"], label, part.get("type", ""), options)
         fields.append({"key": part["name"], "label": label, "required": bool(q.get("required")), "type": sort,
-                       "profile": profile_field, "options": [v["label"] for v in part.get("values") or []][:60],
+                       "profile": profile_field, "options": options,
                        "value": "", "source": ""})
     return fields
 
