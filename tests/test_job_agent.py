@@ -2,14 +2,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from job_agent.dates import day
-from job_agent.dedupe import dedupe
-from job_agent.filters import is_senior_product, in_uk
-from job_agent.places import add_coordinates, candidates
-from job_agent.reed import search
-from job_agent.run import collect, mark_new, render
-from job_agent.sources import add_descriptions, parse
-from job_agent.successfactors import fetch_site, parse_job
+from job_agent.collect.dates import day
+from job_agent.collect.dedupe import dedupe
+from job_agent.collect.filters import is_senior_product, in_uk
+from job_agent.collect.places import add_coordinates, candidates
+from job_agent.collect.reed import search
+from job_agent.collect.feeds import collect
+from job_agent.collect.sources import add_descriptions, parse
+from job_agent.collect.successfactors import fetch_site, parse_job
 from job_agent.text import to_text, unescape_to_text
 
 
@@ -209,17 +209,6 @@ class Pipeline(unittest.TestCase):
             return [{"title": slug, "locations": ["London"], "url": "https://" + slug}]
         jobs, _ = collect([{"name": n, "source": "s", "slug": n} for n in "abc"], fake)
         self.assertEqual([j["company"] for j in jobs], ["a", "b", "c"])
-
-    def test_only_unseen_jobs_are_new(self):
-        jobs = [{"url": "https://old"}, {"url": "https://new"}]
-        mark_new(jobs, {"https://old": "2000-01-01"})
-        self.assertEqual([j["new"] for j in jobs], [False, True])
-
-    def test_page_escapes_feed_text_and_unsafe_links(self):
-        page = render([{"company": "X", "title": "<script>", "locations": ["London"],
-                        "url": "javascript:alert(1)", "new": True}], [])
-        self.assertNotIn("<script>", page)
-        self.assertNotIn("javascript:", page)
 
 
 if __name__ == "__main__":

@@ -3,10 +3,10 @@ import json
 import unittest
 
 from job_agent import forms
-from job_agent.titles import title_rank
+from job_agent.agents.titles import title_rank
 
 try:
-    from job_agent import applier, checker, coordinator, finder, matcher
+    from job_agent.agents import applier, checker, coordinator, finder, matcher
 except ImportError:  # the agent packages are only in .venv
     coordinator = None
 

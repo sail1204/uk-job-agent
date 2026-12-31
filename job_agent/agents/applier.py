@@ -8,7 +8,7 @@ import re
 
 from pydantic import BaseModel, Field
 
-from job_agent.tools import call
+from job_agent.agents.common import call
 
 # Facts and choices only the person can state. The model is never asked these.
 PERSONS_OWN = re.compile(r"visa|sponsor|right to work|authori[sz]|notice|salary|compensation|relocat|commut|office|"

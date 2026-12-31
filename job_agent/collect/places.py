@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 API = "https://api.postcodes.io"
-CACHE = Path(__file__).resolve().parent.parent / "output" / "cache" / "places.json"
+CACHE = Path(__file__).resolve().parents[2] / "output" / "cache" / "places.json"
 POSTCODE = re.compile(r"\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b")
 # Lower is preferred when several places share a name.
 RANK = {"City": 0, "Town": 1, "Suburban Area": 2, "Village": 3}

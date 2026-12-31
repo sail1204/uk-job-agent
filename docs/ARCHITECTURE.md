@@ -36,17 +36,6 @@ flowchart TD
 | Applier | Code fills known fields; a model drafts other questions and must quote the CV line that supports each | Built, Greenhouse only |
 | Checker | A second model call rejects unsupported drafts, then marks complete drafts Ready | Built |
 
-## Technology
-
-| Technology | Used for | Status |
-|---|---|---|
-| LangChain | Splitting adverts, running the embedding model, the job retriever, the agents' tools | Built |
-| LangGraph | The coordinator: each step is a node and state passes between them | Built. No saved checkpoints or pause yet |
-| OpenAI API | The model behind the agents, through `langchain-openai`. Key in `web/.env` as `OPENAI_API_KEY` | Built |
-| MCP | How agents read and change data, connected with LangChain's MCP adapter | Built |
-
-With an OpenAI model, job adverts and the profile details an agent needs are sent to OpenAI. Embeddings stay on this computer.
-
 ## Tools
 
 | Agent | MCP tools |
@@ -78,20 +67,4 @@ stateDiagram-v2
 - Job adverts and web pages are untrusted text. Agents treat them as information, never as instructions.
 - A missing answer is asked, never guessed.
 
-## Semantic search
-
-- `all-MiniLM-L6-v2` runs on this computer through LangChain, so search needs no API key.
-- Long adverts are split into pieces, because the model reads only a short stretch of text at a time.
-- Vectors are kept in `output/vectors.npz` and compared directly. At a few thousand jobs, no vector database is needed.
-- Keyword and meaning results are merged with reciprocal rank fusion.
-- Keywords and filters stay, for exact needs such as location and salary.
-- Test: 10 searches, keyword and semantic results side by side, each marked relevant or not.
-
-## Build order
-
-1. Embeddings and hybrid search (built; the 10-search test is still to do)
-2. MCP server (built)
-3. Matcher (built)
-4. Coordinator and Finder (built)
-5. Applier and Checker for Greenhouse forms (built)
-6. Filling the form in a browser
+Technology and the search pipeline are described in the [README](../README.md#embeddings-and-search).

@@ -15,13 +15,13 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
-from job_agent.dates import day
+from job_agent.collect.dates import day
 from job_agent.text import tidy, to_text
 
 AGENT = "job-agent"
 PAUSE = 0.3  # seconds between requests
 MAX_PAGES = 40
-CACHE = Path(__file__).resolve().parent.parent / "output" / "cache"
+CACHE = Path(__file__).resolve().parents[2] / "output" / "cache"
 KEEP = 7 * 24 * 3600  # read a job page again after a week, in case the advert changed
 JOB_LINK = re.compile(r'href="([^"]*/job/[^"]+/\d+/)"')
 

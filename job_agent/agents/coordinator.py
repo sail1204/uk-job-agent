@@ -1,6 +1,6 @@
 """The Coordinator: a LangGraph graph that decides which agent works next.
 
-    .venv/bin/python -m job_agent.coordinator "Find head of product roles in London and prepare 2 applications"
+    .venv/bin/python -m job_agent.agents.coordinator "Find head of product roles in London and prepare 2 applications"
 
 planning -> find -> match -> apply -> check -> report
 
@@ -12,8 +12,8 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from job_agent import applier, checker, finder, matcher
-from job_agent.tools import MODEL, call, chat, mcp_tools, only
+from job_agent.agents import applier, checker, finder, matcher
+from job_agent.agents.common import MODEL, call, chat, mcp_tools, only
 
 TOOLS = {
     "finder": ("search_jobs",),

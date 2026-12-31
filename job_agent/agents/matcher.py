@@ -1,6 +1,6 @@
 """The Matcher agent: score jobs against the applicant's résumé, through the MCP server.
 
-    .venv/bin/python -m job_agent.matcher --places London --jobs 30
+    .venv/bin/python -m job_agent.agents.matcher --places London --jobs 30
 
 Sends job adverts and the résumé (names and contact details removed) to OpenAI.
 The model judges only role fit and résumé match. The other points are rules.
@@ -12,9 +12,9 @@ from datetime import datetime, timezone
 
 from pydantic import BaseModel, Field
 
-from job_agent import finder
-from job_agent.titles import title_rank
-from job_agent.tools import MODEL, call, chat, mcp_tools, only
+from job_agent.agents import finder
+from job_agent.agents.titles import title_rank
+from job_agent.agents.common import MODEL, call, chat, mcp_tools, only
 
 AT_ONCE = 5
 

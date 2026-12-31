@@ -3,8 +3,8 @@ import json
 
 from pydantic import BaseModel, Field
 
-from job_agent.applier import evidence_base
-from job_agent.tools import call
+from job_agent.agents.applier import evidence_base
+from job_agent.agents.common import call
 
 
 class Verdict(BaseModel):

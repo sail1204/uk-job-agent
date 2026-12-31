@@ -21,7 +21,7 @@ export async function POST(request: Request) {
 
   refreshing = true;
   try {
-    await run("python3", ["-m", "job_agent.export", path.join(/*turbopackIgnore: true*/ process.cwd(), "data/jobs-snapshot.json")], {
+    await run("python3", ["-m", "job_agent.collect.export", path.join(/*turbopackIgnore: true*/ process.cwd(), "data/jobs-snapshot.json")], {
       cwd: path.join(/*turbopackIgnore: true*/ process.cwd(), ".."),
       timeout: 10 * 60 * 1000,
     });

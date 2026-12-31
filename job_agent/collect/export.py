@@ -1,6 +1,6 @@
 """Write a one-off snapshot of the current jobs as JSON, for loading into an app.
 
-    python3 -m job_agent.export path/to/snapshot.json
+    python3 -m job_agent.collect.export path/to/snapshot.json
 """
 import hashlib
 import json
@@ -8,11 +8,11 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from job_agent.dedupe import dedupe
-from job_agent.filters import is_senior_product
-from job_agent.places import add_coordinates
-from job_agent.run import collect, load_companies
-from job_agent.sources import add_descriptions
+from job_agent.collect.dedupe import dedupe
+from job_agent.collect.filters import is_senior_product
+from job_agent.collect.places import add_coordinates
+from job_agent.collect.feeds import collect, load_companies
+from job_agent.collect.sources import add_descriptions
 
 
 LABELS = {"successfactors": "SuccessFactors", "smartrecruiters": "SmartRecruiters"}
@@ -21,7 +21,6 @@ LABELS = {"successfactors": "SuccessFactors", "smartrecruiters": "SmartRecruiter
 def main() -> None:
     target = Path(sys.argv[1])
     companies = load_companies()
-    searches = {c["name"] for c in companies if c["source"] == "reed"}
     jobs, failed = collect(companies)
     previous = json.loads(target.read_text())["jobs"] if target.exists() else []
     missing = add_descriptions(jobs, {j["sourceUrl"]: j.get("description") or "" for j in previous})

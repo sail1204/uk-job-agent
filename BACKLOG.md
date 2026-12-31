@@ -4,6 +4,7 @@
 - [x] MCP server.
 - [x] Matcher agent.
 - [ ] Label 30 jobs by hand and compare the Matcher and the search with those labels.
+- [ ] Run 10 searches, keyword and meaning results side by side, each marked relevant or not.
 - [x] LangGraph coordinator and Finder.
 - [x] Applier and Checker for Greenhouse forms. Submitting stays manual.
 - [ ] Fill the Greenhouse form in a browser, stopping before Submit.

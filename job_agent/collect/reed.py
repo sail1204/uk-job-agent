@@ -10,11 +10,11 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlencode
 
-from job_agent.dates import day
+from job_agent.collect.dates import day
 from job_agent.text import to_text
 
 API = "https://www.reed.co.uk/api/1.0"
-ENV_FILE = Path(__file__).resolve().parent.parent / "web" / ".env"
+ENV_FILE = Path(__file__).resolve().parents[2] / "web" / ".env"
 PAGE_SIZE = 100  # the most Reed returns at once
 MAX_JOBS = 500  # per search, to stay well within the request limit
 

@@ -3,14 +3,10 @@
 import { useState, useEffect } from "react";
 import {
   Briefcase,
-  Clock,
   MapPin,
   Building2,
   ChevronRight,
   Edit3,
-  CheckCircle2,
-  XCircle,
-  MessageSquare,
   Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";

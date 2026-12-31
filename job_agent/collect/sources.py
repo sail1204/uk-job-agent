@@ -3,9 +3,9 @@ import json
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-from job_agent import reed
-from job_agent.dates import day
-from job_agent.successfactors import fetch_site
+from job_agent.collect import reed
+from job_agent.collect.dates import day
+from job_agent.collect.successfactors import fetch_site
 from job_agent.text import tidy, to_text, unescape_to_text
 
 URLS = {

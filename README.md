@@ -45,7 +45,7 @@ The graph: planning → find → match → apply → check → report. If nothin
 - **Rules where rules work.** Collecting, filtering, location, freshness and pay use plain code; the model judges only role fit and CV match.
 - **Adverts are untrusted text**, treated as information and never as instructions.
 
-Full detail, including each agent's tools: [ARCHITECTURE.md](ARCHITECTURE.md).
+Full detail, including each agent's tools: [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Embeddings and search
 
@@ -98,12 +98,23 @@ Job boards are noisy, and many employers only advertise on their own careers sit
 - **Matches** jobs to a CV: a score out of 100, what fits and what is missing.
 - **Prepares applications** for Greenhouse jobs: fills what is known, lists what you still need to answer, and remembers your answers.
 
+## Layout
+
+| Folder | What is in it |
+|---|---|
+| `job_agent/collect/` | Reads jobs from employers and Reed, filters and removes duplicates. No AI |
+| `job_agent/agents/` | Coordinator, Finder, Matcher, Applier, Checker |
+| `job_agent/` | MCP server, search by meaning, application forms |
+| `web/` | Next.js app |
+| `tests/` | Python tests |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md) |
+
 ## Run it
 Needs Python 3.12 and Node.js. Reading a PDF CV uses macOS; a `.docx` CV works elsewhere.
 
 **1. Collect jobs**
 ```bash
-python3 -m job_agent.export web/data/jobs-snapshot.json
+python3 -m job_agent.collect.export web/data/jobs-snapshot.json
 ```
 
 **2. Start the web app**
@@ -129,9 +140,9 @@ Without it the app searches by keywords only.
 
 Create an account in the app, upload a CV, put `OPENAI_API_KEY` in `web/.env`, then:
 ```bash
-.venv/bin/python -m job_agent.coordinator "Find head of product roles in London and prepare the best 2"
+.venv/bin/python -m job_agent.agents.coordinator "Find head of product roles in London and prepare the best 2"
 ```
-Drafts appear on the **Applications** page, and **Best matches for me** on the job search page shows the scores. `python -m job_agent.matcher` runs the scoring alone. This costs money on your OpenAI account.
+Drafts appear on the **Applications** page, and **Best matches for me** on the job search page shows the scores. `python -m job_agent.agents.matcher` runs the scoring alone. This costs money on your OpenAI account.
 
 ## Your data
 - The CV, profile, database and keys stay in folders that git ignores.

@@ -1,8 +1,8 @@
 """The Finder agent: turn a request into searches, then run them through the MCP server."""
 from pydantic import BaseModel, Field
 
-from job_agent.places import lookup, miles
-from job_agent.tools import call
+from job_agent.collect.places import lookup, miles
+from job_agent.agents.common import call
 
 NEARBY_MILES = 25
 # Looked up by name for any product request, whatever the model suggests.
