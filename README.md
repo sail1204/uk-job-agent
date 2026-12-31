@@ -10,40 +10,38 @@ A **multi-agent system** for a job search: a coordinator directs specialist agen
 
 ```mermaid
 flowchart TD
-    U([You: ask, review, approve, submit]) <--> C[Coordinator<br/>LangGraph]
+    U([You: ask]) --> C[Coordinator<br/>LangGraph]
     C --> F[Finder]
     C --> M[Matcher]
     C --> A[Applier]
     C --> K[Checker]
     F & M & A & K --> S[MCP server]
-    A -- fills --> Br[Browser: application form]
-    K -- reads --> Br
-    S --> D[(Jobs: SQLite)]
+    S --> D[(Jobs and drafts: SQLite)]
     S --> V[(Vector index)]
     S --> P[(Profile and CV)]
+    S -- reads questions --> G[Greenhouse form]
     X[Collector] --> D
     X --> V
-
-    classDef built fill:#FDE9C0,stroke:#B87214,color:#141412
-    classDef planned fill:#FDFCF9,stroke:#8a8a85,stroke-dasharray:5 5,color:#141412
-    class M,S,D,V,P,X built
-    class C,F,A,K,Br planned
+    D --> W[Web app]
+    W --> R([You: answer, review, submit])
 ```
 
-**Solid amber is built. Dashed is designed and not built yet.**
+The graph: planning → find → match → apply → check → report. If nothing is found it widens to the whole UK once.
 
 | Agent | Role | Status |
 |---|---|---|
-| Coordinator | Plans the work, passes results between agents, handles failures and limits cost | Designed |
-| Finder | Finds jobs for a request | Designed |
+| Coordinator | Decides which agent works next, passes results on, skips failures and limits how many jobs are processed | **Built** |
+| Finder | Turns a request in plain words into searches and job titles | **Built** |
 | Matcher | Reads each advert against the CV, scores it and explains why | **Built** |
-| Applier | Fills the form, saving a draft when an answer is missing | Designed |
-| Checker | Compares every answer with the profile before a person sees it | Designed |
+| Applier | Prepares a draft from your profile and CV, leaving open what only you can answer | **Built** (Greenhouse forms) |
+| Checker | Rejects drafted answers the CV does not support, and marks complete drafts Ready | **Built** |
 
 **Design choices**
 - **Agents only reach data through MCP tools**, so what each one can do is explicit.
-- **No agent has a submit tool.** Applications move from Draft to Ready to Applied, and only a person makes the last step.
-- **Separate checking.** The agent that fills a form cannot approve its own work.
+- **No agent has a submit tool.** Agents prepare Draft and Ready applications; you submit on the employer's site and mark them Applied.
+- **Each agent gets only its own tools.** The Finder cannot write, and the Applier cannot mark its own work Ready.
+- **Stories stay yours.** "Describe a time" and "why us" questions are never drafted: in testing, the model made up details.
+- **Separate checking.** A second model call reviews each drafted answer. It can miss things, so read them before use.
 - **Rules where rules work.** Collecting, filtering, location, freshness and pay use plain code; the model judges only role fit and CV match.
 - **Adverts are untrusted text**, treated as information and never as instructions.
 
@@ -53,13 +51,13 @@ Full detail, including each agent's tools: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 | Technology | Used for | Status |
 |---|---|---|
-| Model Context Protocol (MCP) | Server with `search_jobs`, `get_job`, `get_profile`, `save_score` | In use |
-| LangChain | Splitting adverts, embeddings, a custom retriever, connecting the agent to MCP tools, structured model output | In use |
-| OpenAI `gpt-4o-mini` | The Matcher's judgement | In use |
-| LangGraph | The coordinator, with saved state and a pause for approval | Installed, not used yet |
+| Model Context Protocol (MCP) | Server with `search_jobs`, `get_job`, `get_profile`, `save_score`, `start_draft`, `get_draft`, `save_draft`, `mark_ready` | In use |
+| LangChain | Splitting adverts, embeddings, a custom retriever, connecting the agents to MCP tools, structured model output | In use |
+| OpenAI `gpt-4o-mini` | Planning searches, judging fit, drafting and checking answers | In use |
+| LangGraph | The coordinator graph | In use |
 | sentence-transformers, `all-MiniLM-L6-v2` | Search by meaning, running on the local machine | In use |
 | Hybrid search | Keyword and meaning results merged with reciprocal rank fusion | In use |
-| Python | Collector, agent, MCP server, search service | In use |
+| Python | Collector, agents, MCP server, search service | In use |
 | Next.js, TypeScript, Prisma, SQLite | Web app and database | In use |
 
 ## The problem
@@ -71,6 +69,7 @@ Job boards are noisy, and many employers only advertise on their own careers sit
 - **Searches** by words and by meaning, and shows the advert sentence closest to your search.
 - **Finds the nearest jobs** when a town has none.
 - **Matches** jobs to a CV: a score out of 100, what fits and what is missing.
+- **Prepares applications** for Greenhouse jobs: fills what is known, lists what you still need to answer, and remembers your answers.
 
 ## Run it
 Needs Python 3.12 and Node.js. Reading a PDF CV uses macOS; a `.docx` CV works elsewhere.
@@ -99,17 +98,17 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-semantic.txt
 ```
 Without it the app searches by keywords only.
 
-**4. Run the Matcher** (optional)
+**4. Run the agents** (optional, needs step 3)
 
 Create an account in the app, upload a CV, put `OPENAI_API_KEY` in `web/.env`, then:
 ```bash
-.venv/bin/python -m job_agent.matcher --places London --jobs 30
+.venv/bin/python -m job_agent.coordinator "Find head of product roles in London and prepare the best 2"
 ```
-Tick **Best matches for me** on the job search page. This costs money on your OpenAI account.
+Drafts appear on the **Applications** page, and **Best matches for me** on the job search page shows the scores. `python -m job_agent.matcher` runs the scoring alone. This costs money on your OpenAI account.
 
 ## Your data
 - The CV, profile, database and keys stay in folders that git ignores.
-- **The Matcher sends your CV to OpenAI**, with names, email addresses, phone numbers and links removed by pattern matching, plus your notice period, salary and right-to-work answers if you filled them in. Work history and employer names are included. Check this is acceptable before running it.
+- **The agents send your CV to OpenAI**, with names, email addresses, phone numbers and links removed by pattern matching, plus your notice period, salary and right-to-work answers if you filled them in. Work history and employer names are included. Your contact details are filled into drafts by plain code. Check this is acceptable before running it.
 - Place names and postcodes from adverts, and towns you search for, are sent to [postcodes.io](https://postcodes.io).
 - Reed jobs show Reed's icon, loaded from reed.co.uk.
 
@@ -126,6 +125,8 @@ Check a site's terms before collecting from it. This is meant for one person's j
 - Location and title rules miss some roles and include some poor fits.
 - Meaning search can confuse related words: "customer payments" also finds supplier payment roles. Its cut-off for relevance is too generous.
 - Match scores have **not been tested** against human judgement, and only a batch of jobs is scored at a time.
+- Drafts work only for Greenhouse forms. Nothing opens or fills a form in a browser: you copy the answers across.
+- A draft becomes Ready only when every required answer is there, so most start as Draft.
 - Jobs update when you press **Refresh jobs**. Searches show the first 100 results.
 
 ## Tests

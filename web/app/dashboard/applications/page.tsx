@@ -14,6 +14,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import Drafts from "./drafts";
 
 interface SavedJob {
   id: string;
@@ -118,6 +119,8 @@ export default function ApplicationsPage() {
         <h1 className="text-3xl font-semibold mb-2">Applications</h1>
         <p className="text-muted">Track your job applications from saved to offer.</p>
       </div>
+
+      <Drafts onApplied={fetchSavedJobs} />
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">

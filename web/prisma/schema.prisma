@@ -87,3 +87,27 @@ model MatchScore {
 
   @@unique([userId, jobId])
 }
+
+// Applications prepared by the Applier and Checker agents. Nothing is ever sent from here.
+model ApplicationDraft {
+  id        String @id @default(cuid())
+  userId    String
+  jobId     String
+  status    String @default("draft") // draft, ready, applied
+  fields    String // JSON, see job_agent/forms.py
+  notes     String @default("")
+  updatedAt String // ISO 8601
+
+  @@unique([userId, jobId])
+}
+
+// Answers typed by the user once and reused on later forms.
+model SavedAnswer {
+  id       String @id @default(cuid())
+  userId   String
+  question String
+  label    String
+  answer   String
+
+  @@unique([userId, question])
+}
